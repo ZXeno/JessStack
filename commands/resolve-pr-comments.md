@@ -24,7 +24,7 @@ Apply the `unslop` skill to all text that you write: commit messages, replies to
 
 ## 2. Plan
 
-1. Validate each comment. If a comment is not clear, stop and `grill` me.
+1. Validate each comment. If a comment is not clear, stop and /grill me.
 2. Write a work plan that addresses each valid comment.
 3. A review comment is a code correction. For each comment that names an error that can occur again, propose a check as `code-writing-helper` says for corrections.
 4. Show me the work plan and each proposed check. Add each check that I approve to the plan.
@@ -33,13 +33,14 @@ Apply the `unslop` skill to all text that you write: commit messages, replies to
 
 1. Implement the plan. Follow `code-writing-helper`, `agents.md`, and the requirements on the card.
 2. Reuse an existing component or implementation when one fits the task. Copy only patterns that pass the workaround check in `code-writing-helper`. Record each workaround that you find with `file:line`.
-3. If the root-cause fix is larger than the comment, stop and `grill` me. Give the cause, the size of the correct fix, and the workaround that you rejected.
+3. If the root-cause fix is larger than the comment, stop and /grill me. Give the cause, the size of the correct fix, and the workaround that you rejected.
 
 ## 4. Verify
 
 1. Verify the change as `code-writing-helper` says.
 2. Verification is complete when each valid comment and each acceptance criterion has evidence from a run. A clean build is not evidence.
-3. If a check fails and you cannot fix the cause, stop and `grill` me. Do not push until the check passes or I approve.
+3. If a check fails and you cannot fix the cause, stop and /grill me. Do not push until the check passes or I approve.
+4. Run `rm-comments`.
 
 ## 5. Push and reply
 

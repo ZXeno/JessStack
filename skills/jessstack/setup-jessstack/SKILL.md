@@ -21,10 +21,16 @@ Write the JessStack section into `~/.claude/CLAUDE.md`. The section holds the gl
 2. Define it on the `tracker` line, replacing "<replaced by `setup-jessstack`>" with the tracker of choice.
 3. Check if there is an MCP server associated with their choice. If so, add the basic read-only tools to the Tracker MCP tools table in the draft. The `Example Tool Table` below is the format.
 
-4. Each of the different work tracker services has their own name for a unit of work. Work Item, Issue, Card, etc. Ask the user to define it.
-5. Write it on the `work item name` line, replacing "<replaced by `setup-jessstack`>" with the unit of work.
+4. Ask the user where pull request reviews go, with the `AskUserQuestion` tool:
+   - **Write a report (Recommended).** Human-in-the-loop policy focus. The review skills save the review to a file rather than posting directly to a pull request. The user reads it and decides what to post. Nothing reaches the pull request without the user.
+   - **Post to the pull request.** The review skills post comments to the pull request with no stop for the user to first review.
+5. Write `report` or `post` on the `pr review delivery` line.
+6. Ask the user for the review report directory. Offer `~/jessstack/reviews` as the default. Write it on the `review report directory` line. Ask this question for both answers to step 4, because a `post` review also writes a report when it cannot post.
 
-6. Ask if the user has a way they prefer to be notified, such as telegram or a messaging gateway of some sort.
+7. Each of the different work tracker services has their own name for a unit of work. Work Item, Issue, Card, etc. Ask the user to define it.
+8. Write it on the `work item name` line, replacing "<replaced by `setup-jessstack`>" with the unit of work.
+
+9. Ask if the user has a way they prefer to be notified, such as telegram or a messaging gateway of some sort.
 - If they do, on the "notify me with" line, replace <service or tool> with their choice. Ask if they have an MCP or other tool configured and document it in the `Notification Mechanism` section. Use that info when the user asks to be notified.
 - If there is no preferred mechanism, remove the `Notification Mechanism` section from the draft.
 

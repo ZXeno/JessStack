@@ -163,7 +163,7 @@ Security flag format, at the top of the message:
 -----
 
 **Q1. Token storage**
-The work item adds API tokens for webhook delivery. The codebase stores secrets in `config/secrets.yml` with no encryption. The charter lists PostgreSQL as the only datastore.
+The work item adds API tokens for webhook delivery. The codebase stores secrets in `config/secrets.yml` with no encryption. The charter lists PostgreSQL as the only datastore. How should tokens be stored?
 
 a. Store tokens in plain text in PostgreSQL. Tradeoff: no new parts, but a database leak exposes all tokens.
 b. Store a hash of each token in PostgreSQL. Tradeoff: a leak exposes no tokens, but users cannot see a token again after creation.

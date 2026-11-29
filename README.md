@@ -50,18 +50,19 @@ The status line scripts and some skills run Bash commands. On native Windows, in
 
 `skills/jessstack/` holds my skills for Claude Code and other LLM agents.
 
-Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The glossary names the tracker, the name of a work item in that tracker, and the notification tool. Run `setup-jessstack` once to write it.
+Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The glossary names the tracker, the name of a work item in that tracker, the PR review delivery, and the notification tool. The PR review delivery sets whether the review skills write a report file for you to check (`report`, the default) or post to the pull request (`post`). Run `setup-jessstack` once to write it.
 
 | Skill | Use |
 |---|---|
+| `adversarial-pr-review` | Review a pull request with three primed reviewer sub-agents and a meta-reviewer. Write the findings that survive to a report file, or post them to the pull request, as the PR review delivery says. |
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
 | `deep-research` | Research a topic across many sources with subagents, then write a report. |
 | `documentation-writing-guidelines` | Write technical documents in ADS-STE100 Simplified Technical English. Gives rules for how-to articles, spec sheets, technical references, and tutorials. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
-| `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Post the comments to the pull request. |
+| `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
-| `setup-jessstack` | Ask the user for the tracker, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. |
+| `setup-jessstack` | Ask the user for the tracker, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
 
 ### Matt Pocock skills
