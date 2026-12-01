@@ -4,7 +4,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 
 ### Attributions
 
-- `unslop`, `architect`, `why` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
+- `unslop`, `architect`, `why`, `typescript-best-practices` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
 - `svelte-code-writer` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `svelte-core-bestpractices` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `frontend-design` - [Anthropic](https://github.com/anthropics/skills)
@@ -30,7 +30,7 @@ The repo is a Claude Code plugin named `jessstack`. The plugin holds all skills,
 Add the marketplace from your clone of the repo, then install the plugin:
 
 ```bash
-claude plugin marketplace add /path/to/agent-skills
+claude plugin marketplace add /path/to/jessstack
 claude plugin install jessstack@jessstack
 ```
 
@@ -58,7 +58,9 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
 | `deep-research` | Research a topic across many sources with subagents, then write a report. |
+| `design-the-solution` | Before you write code, design a high-level solution for a set of requirements, a spec, a user story, or an issue. Sketch two designs and pick the one that fits best. Redesign a solution that needs a workaround. |
 | `documentation-writing-guidelines` | Write technical documents in ADS-STE100 Simplified Technical English. Gives rules for how-to articles, spec sheets, technical references, and tutorials. |
+| `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. The user must run it. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
@@ -79,6 +81,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `unslop` | Remove AI writing patterns from text. |
 | `architect` | Before you write code, find each system that the change touches. Sketch two designs of the types, signatures, and module boundaries, and pick one. |
 | `why` | Find why code works as it does, or why a decision was made. Read the commits and pull request discussions, and cite them. |
+| `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. |
 
 ### Anthropic skills
 

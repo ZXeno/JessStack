@@ -34,5 +34,7 @@ Apply the `unslop` skill to all text that you write: review comments and the not
 Send me a notification with the `rune-send-message` skill. Use this text, and replace each `<...>` placeholder.
 
 ```
-I have completed a review of pull request <pr_url> for card `<card_id>`.
+I have completed a review of pull request <pr_url> for card `<card_id>`. <delivery>
 ```
+
+Replace `<delivery>` with "Posted to the pull request." when `review-pr` posted the review. Replace it with "Saved to <report path>. Nothing is posted." when `review-pr` wrote a report.

@@ -21,7 +21,7 @@ Apply the `unslop` skill to all text that you write: card tasks, card comments, 
 2. Load the skills for each language that the change touches.
 3. Read `agents.md` and the code that the change touches.
 4. Write an implementation plan. Map each acceptance criterion to one or more plan items, and to the evidence that will prove it: a test name, a command and its expected output, or a screenshot.
-5. If an acceptance criterion or a plan item is not clear, stop and `grill` me until we agree.
+5. If an acceptance criterion or a plan item is not clear, stop and /grill me until we agree.
 6. Add each plan item as a task on the card. When you complete an item, mark its task complete.
 
 ## 3. Implement
@@ -29,7 +29,7 @@ Apply the `unslop` skill to all text that you write: card tasks, card comments, 
 1. Create a branch from the default branch. Use the format in "Branch name".
 2. Implement the plan. Follow `code-writing-helper`, `agents.md`, and the requirements on the card.
 3. Reuse an existing component or implementation when one fits the task. Copy only patterns that pass the workaround check in `code-writing-helper`. Record each workaround that you find with `file:line`.
-4. If the root-cause fix is larger than the card, stop and `grill` me. Give the cause, the size of the correct fix, and the workaround that you rejected.
+4. If the root-cause fix is larger than the card, stop and /grill me. Give the cause, the size of the correct fix, and the workaround that you rejected.
 
 ## 4. Verify
 
@@ -37,7 +37,7 @@ Apply the `unslop` skill to all text that you write: card tasks, card comments, 
 2. Verify the change as `code-writing-helper` says. If a dev container exists, run the code against it.
 3. Verification is complete when each acceptance criterion has evidence from a run. A clean build is not evidence.
 4. For a frontend change, write the steps that I use to test the change by hand.
-5. If a check fails and you cannot fix the cause, stop and `grill` me. Do not create the pull request until the check passes or I approve.
+5. If a check fails and you cannot fix the cause, stop and /grill me. Do not create the pull request until the check passes or I approve.
 
 ## 5. Record facts
 
