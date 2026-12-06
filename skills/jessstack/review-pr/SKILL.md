@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use when reviewing a pull request given its URL, on any Git hosting service. Runs one reviewer pass and one follow-up filter pass, then writes a review report or posts comments to the pull request, as the PR review delivery setting of the JessStack glossary in CLAUDE.md says.
+description: Use when reviewing a pull request given its URL. Runs one reviewer pass and one follow-up filter pass, then writes a review report or posts comments to the pull request, as defined in the PR review delivery setting of the JessStack glossary.
 ---
 
 ## Overview

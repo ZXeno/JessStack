@@ -137,7 +137,7 @@ Number each question. Letter each option. Give a tradeoff for each option and a 
 -----
 
 **Q1. <Question title>**
-<Question. Include the facts from the codebase or charter that apply.>
+<Question. Include the facts from the codebase, charter, work item, work item attachments, or other relevant inputs that apply. Give the user enough context to understand the question.>
 
 a. <Option>. Tradeoff: <cost and benefit>.
 b. <Option>. Tradeoff: <cost and benefit>.

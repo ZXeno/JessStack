@@ -4,7 +4,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 
 ### Attributions
 
-- `unslop`, `architect`, `why`, `typescript-best-practices` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
+- `unslop`, `architect`, `why`, `typescript-best-practices`, `principle-boundary-discipline`, `principle-type-system-discipline` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
 - `svelte-code-writer` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `svelte-core-bestpractices` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `frontend-design` - [Anthropic](https://github.com/anthropics/skills)
@@ -17,7 +17,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | Path | Contents |
 |---|---|
 | `.claude-plugin/` | The plugin manifest (`plugin.json`) and the marketplace file (`marketplace.json`). |
-| `skills/` | Agent skills. Each skill is a directory with a `SKILL.md` file. A parent directory groups the skills by source. |
+| `skills/` | Agent skills. Each skill is a directory with a `SKILL.md` file. A parent directory groups most skills by source. `frontend-design`, `gitea-mcp`, and `skill-creator` are directly in `skills/`. |
 | `commands/` | Slash commands that define workflows and workflow rules. The `effort` field in the frontmatter sets the effort level. |
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
@@ -56,15 +56,19 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 |---|---|
 | `adversarial-pr-review` | Review a pull request with three primed reviewer sub-agents and a meta-reviewer. Write the findings that survive to a report file, or post them to the pull request, as the PR review delivery says. |
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
+| `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
 | `deep-research` | Research a topic across many sources with subagents, then write a report. |
 | `design-the-solution` | Before you write code, design a high-level solution for a set of requirements, a spec, a user story, or an issue. Sketch two designs and pick the one that fits best. Redesign a solution that needs a workaround. |
 | `documentation-writing-guidelines` | Write technical documents in ADS-STE100 Simplified Technical English. Gives rules for how-to articles, spec sheets, technical references, and tutorials. |
-| `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. The user must run it. |
+| `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. Only the user can start this skill. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
+| `full-send` | Take a work item from plan to merged pull request in one run. Design the solution, write the plan in `.impl-plans/`, implement, run `rm-comments`, verify, and open a pull request. Then repeat review and fix passes in subagents until no blocking or medium findings remain. Write an implementation report, then run `complete-pr`. |
+| `plan-work-item` | Create an implementation plan for a work item and move the work item to In Progress. Design the solution, grill the user on the acceptance criteria, then save the plan as a handoff document in `.impl-plans/` or a location that the user gives. It makes no changes to the code. |
+| `resolve-pr-comments` | Validate each review comment on a pull request, fix the valid comments, verify the fixes, run `rm-comments`, and push. Then reply to and resolve each comment, and add Verification and Findings comments to the work item. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
-| `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
-| `setup-jessstack` | Ask the user for the tracker, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. |
+| `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. Only the user can start this skill. |
+| `setup-jessstack` | Ask the user for the tracker, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
 
 ### Matt Pocock skills
@@ -72,7 +76,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | Skill | Use |
 |---|---|
 | `grill` | Interview the user relentlessly about a plan, decision, or idea until you reach a shared understanding. |
-| `handoff` | Write a handoff document from the current conversation for a different agent. |
+| `handoff` | Write a handoff document from the current conversation for a different agent. Only the user can start this skill. |
 
 ### Pstack skills
 
@@ -80,8 +84,10 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 |---|---|
 | `unslop` | Remove AI writing patterns from text. |
 | `architect` | Before you write code, find each system that the change touches. Sketch two designs of the types, signatures, and module boundaries, and pick one. |
-| `why` | Find why code works as it does, or why a decision was made. Read the commits and pull request discussions, and cite them. |
-| `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. |
+| `why` | Find why code works as it does, or why a decision was made. Read the commits and pull request discussions, and cite them. Only the user can start this skill. |
+| `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. Only the user can start this skill. |
+| `principle-boundary-discipline` | Validate and handle errors only where data crosses a system boundary. Trust internal types, and keep business logic in pure functions. Only the user can start this skill. |
+| `principle-type-system-discipline` | Make illegal states unrepresentable: brand semantic primitives, parse external data at boundaries, and derive types from authoritative schemas. Only the user can start this skill. |
 
 ### Anthropic skills
 
@@ -110,12 +116,9 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 
 | Command | Use |
 |---|---|
-| `complete-skuld-pr` | Complete the last pull request in the session and move its Skuld card to Done. |
 | `impl-skuld-card` | Implement one Skuld card. Plan, code, test, open a pull request, and send a notification. |
-| `impl-work-plan` | Begin implementation of a work plan from a plan file. Save and open an implementation report when done. |
+| `impl-work-plan` | Implement a saved plan file, for example a plan from `plan-work-item`. Save and open an implementation report when done. |
 | `multi-card-implement` | Implement more than one Skuld card with the same steps. |
-| `plan-skuld-card-impl` | Create an implementation plan for a Skuld card. Grill on the acceptance criteria before planning. |
-| `resolve-pr-comments` | Resolve the comments on a pull request. Read the related Skuld card. |
 | `review-skuld-pr` | Review a pull request against the acceptance criteria of its Skuld card. |
 
 Refer to [`commands/README.md`](commands/README.md) for the arguments and the steps of each command.
