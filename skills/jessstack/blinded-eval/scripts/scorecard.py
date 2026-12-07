@@ -17,6 +17,17 @@ preregistration.json fields:
   missing_value   Value given to an assigned run with no score (intention to treat).
   pairs           List of [condition, condition] pairs to decide.
   exclusion_rule  Text that states which runs, if any, a per-protocol slice excludes.
+  metric_max      Best possible value of the primary metric, for example 10.
+  probe_max       Best possible value of the probe metric, for example 1.
+  ceiling         "prune" or "inconclusive": the decision for a pair whose two
+                  conditions both reach the ceiling (medians within margin of
+                  metric_max, probe means at probe_max). "inconclusive" keeps both
+                  text sets and asks for a harder task.
+  probe_validation  How each probe was shown to fail on the base and pass on a
+                  known-good tree or a positive control.
+  exempt_text     List of text (rules, sections) that the prune rule never deletes,
+                  each with its reason: for example a guardrail that no task in
+                  this eval triggers. Use [] for none.
 
 scores.tsv columns: id, metric, value. The id is a run id or a blind label.
 """
@@ -36,7 +47,14 @@ REQUIRED = {
     "missing_value": (int, float),
     "pairs": list,
     "exclusion_rule": str,
+    "metric_max": (int, float),
+    "probe_max": (int, float),
+    "ceiling": str,
+    "probe_validation": str,
+    "exempt_text": list,
 }
+
+CEILING_DECISIONS = ("prune", "inconclusive")
 
 
 class InputError(Exception):
@@ -67,6 +85,15 @@ def load_prereg(lab: Path, conditions: set[str]) -> dict:
             raise InputError(f"{path} has no '{key}' field")
         if not isinstance(prereg[key], kind) or isinstance(prereg[key], bool):
             raise InputError(f"{path} field '{key}' has the wrong type")
+    if prereg["ceiling"] not in CEILING_DECISIONS:
+        raise InputError(f"{path} field 'ceiling' must be one of {', '.join(CEILING_DECISIONS)}")
+    if not prereg["probe_validation"].strip():
+        raise InputError(
+            f"{path} field 'probe_validation' is empty. Run each probe on the base (it must fail) "
+            "and on a known-good tree or a positive control (it must pass), and say how."
+        )
+    if not all(isinstance(entry, str) and entry.strip() for entry in prereg["exempt_text"]):
+        raise InputError(f"{path} field 'exempt_text' must be a list of non-empty strings")
     if not prereg["pairs"]:
         raise InputError(f"{path} field 'pairs' is empty")
     for pair in prereg["pairs"]:
@@ -87,6 +114,11 @@ def check_prereg_hash(lab: Path) -> str:
             "Restore it, or start a new lab with make-conditions.sh."
         )
     return digest
+
+
+def at_ceiling(condition: dict, prereg: dict) -> bool:
+    return (statistics.median(condition["itt"]) >= prereg["metric_max"] - prereg["margin"]
+            and statistics.fmean(condition["itt_probe"]) >= prereg["probe_max"])
 
 
 def spread(values: list[float]) -> str:
@@ -162,24 +194,37 @@ def main(argv: list[str]) -> int:
               f"| {spread(s['itt'])} | {spread(s['pp'])} | {probe_mean:.3g} |")
 
     print("\n## Prune decisions (pre-registered rule, intention to treat)\n")
-    print("| Pair | Larger text set | Median gain | Probe change | Ranges overlap | Decision |")
-    print("|---|---|---|---|---|---|")
+    print("| Pair | Larger text set | Median gain | Probe change | Ranges overlap | Ceiling | Decision |")
+    print("|---|---|---|---|---|---|---|")
     for a, b in prereg["pairs"]:
         sa, sb = summary[a], summary[b]
         if not sa["itt"] or not sb["itt"]:
-            print(f"| {a} vs {b} | n/a | n/a | n/a | n/a | No runs assigned. |")
+            print(f"| {a} vs {b} | n/a | n/a | n/a | n/a | n/a | No runs assigned. |")
             continue
         if sa["bytes"] == sb["bytes"]:
-            print(f"| {a} vs {b} | same size | n/a | n/a | n/a | No prune decision. |")
+            print(f"| {a} vs {b} | same size | n/a | n/a | n/a | n/a | No prune decision. |")
             continue
         big, small = (a, b) if sa["bytes"] > sb["bytes"] else (b, a)
         gain = statistics.median(summary[big]["itt"]) - statistics.median(summary[small]["itt"])
         probe_change = statistics.fmean(summary[big]["itt_probe"]) - statistics.fmean(summary[small]["itt_probe"])
         overlap = (min(summary[big]["itt"]) <= max(summary[small]["itt"])
                    and min(summary[small]["itt"]) <= max(summary[big]["itt"]))
+        ceiling = all(at_ceiling(summary[c], prereg) for c in (big, small))
         keep = gain >= prereg["margin"] and probe_change >= 0
-        decision = f"Keep the text in {big}." if keep else f"Drop the text that {big} adds over {small}."
-        print(f"| {a} vs {b} | {big} | {gain:+g} | {probe_change:+.3g} | {'yes' if overlap else 'no'} | {decision} |")
+        if ceiling and prereg["ceiling"] == "inconclusive":
+            decision = ("Inconclusive: both conditions sit at the ceiling. Keep both text sets, "
+                        "and pre-register a harder task.")
+        elif keep:
+            decision = f"Keep the text in {big}."
+        else:
+            decision = f"Drop the text that {big} adds over {small}."
+        print(f"| {a} vs {b} | {big} | {gain:+g} | {probe_change:+.3g} | {'yes' if overlap else 'no'} "
+              f"| {'yes' if ceiling else 'no'} | {decision} |")
+
+    if prereg["exempt_text"]:
+        print("\nExempt from every prune decision (pre-registered):\n")
+        for entry in prereg["exempt_text"]:
+            print(f"- {entry}")
 
     unscored = sorted(r for r in run_condition if metric not in scores.get(r, {}))
     if unscored:

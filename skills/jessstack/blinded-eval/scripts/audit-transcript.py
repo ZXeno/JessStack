@@ -39,6 +39,14 @@ CLIMB = re.compile(r"(^|[\s'\"=/])\.\.(/|\s|$)")
 SKILL_FILE = re.compile(r"(?:^|/)skills/([^/]+)/SKILL\.md$")
 
 
+def own_tool_results(run_dir: str) -> re.Pattern:
+    """Claude Code saves an oversized tool output under ~/.claude/projects/<run dir with each
+    non-alphanumeric character as "-">/<session>/tool-results/, and the agent reads it back.
+    That folder belongs to the run, so reading it is not a leak."""
+    project = os.path.join(os.path.expanduser("~/.claude/projects"), re.sub(r"[^A-Za-z0-9]", "-", run_dir))
+    return re.compile(re.escape(project) + r"/[^/\s'\"]+/tool-results/[^\s'\"]*")
+
+
 def read_tsv(path: Path) -> list[dict[str, str]]:
     with path.open(newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
@@ -72,6 +80,7 @@ def audit_run(transcript: Path, run_root: str, run_dir: str, forbidden: dict[str
         "result": None,
         "bad_lines": 0,
     }
+    own = own_tool_results(run_dir)
     for line in transcript.read_text(errors="replace").splitlines():
         if not line.strip():
             continue
@@ -90,12 +99,13 @@ def audit_run(transcript: Path, run_root: str, run_dir: str, forbidden: dict[str
         elif kind == "assistant":
             for item in event.get("message", {}).get("content", []):
                 if isinstance(item, dict) and item.get("type") == "tool_use":
-                    check_tool_use(item.get("name", ""), item.get("input") or {}, report, run_root, run_dir, forbidden, sibling_ids)
+                    check_tool_use(item.get("name", ""), item.get("input") or {}, report, run_root, run_dir,
+                                   forbidden, sibling_ids, own)
     return report
 
 
 def check_tool_use(name: str, args: dict, report: dict, run_root: str, run_dir: str,
-                   forbidden: dict[str, str], sibling_ids: set[str]) -> None:
+                   forbidden: dict[str, str], sibling_ids: set[str], own: re.Pattern) -> None:
     if name == "Skill":
         report["skills_invoked"].append(str(args.get("skill", "")))
     if name in ("Agent", "Task"):
@@ -107,7 +117,7 @@ def check_tool_use(name: str, args: dict, report: dict, run_root: str, run_dir: 
         path = normalize(raw, run_dir)
         if name in OPEN_TOOLS:
             report["opened"].append(os.path.relpath(path, run_dir) if under(path, run_dir) else path)
-        if under(path, run_root):
+        if under(path, run_root) or own.fullmatch(path):
             continue
         for label, root in forbidden.items():
             if under(path, root):
@@ -115,8 +125,9 @@ def check_tool_use(name: str, args: dict, report: dict, run_root: str, run_dir: 
     if name == "Bash":
         command = str(args.get("command", ""))
         report["bash"].append(command)
+        outside = own.sub("", command)
         for label, root in forbidden.items():
-            if root in command and run_root not in command:
+            if root in outside and run_root not in outside:
                 report["leaks"].append({"tool": "Bash", "target": label, "command": command})
         hit = sorted(s for s in sibling_ids if s in command)
         if hit:

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Export each run's change as a sanitized diff under a random label, for a blinded judge.
 # Writes <out>/<label>/change.diff and copies the requested artifacts to <out>/<label>/artifacts/.
-# Writes the label key to <lab>/blind-key.tsv, which the judge must never see.
+# Writes the label key to <lab>/blind-key.tsv, which the judge must never see, and each run's
+# edits to the text under test to <lab>/text-edits.tsv.
 # Dependencies: git, shuf, sed, grep, cp, mktemp.
 
 set -euo pipefail
@@ -20,9 +21,12 @@ Usage: blind.sh --lab <dir> --out <dir> [--exclude <pathspec> ...] [--artifact <
   -h, --help  Show this help.
 
 The diff covers tracked and untracked files that .gitignore does not ignore, compared
-with the run's first commit. The script removes blob hashes, the run directory path,
-the work root path, run ids, and the first commit's hash. It exits with code 1 when an
-identifying string remains in any blinded file.
+with the run's first commit. It leaves out the condition text: each --text-path file of
+make-conditions.sh that a condition commit changes from the base. It records each run's
+edits to those files in <lab>/text-edits.tsv. The script removes blob hashes, the run directory path, the work
+root path, run ids, and the first commit's hash. It writes <lab>/blind-key.tsv only when
+every run is blinded, and exits with code 1 when an identifying string remains in any
+blinded file. Temporary files go under <lab>, not $TMPDIR.
 EOF
 }
 
@@ -48,6 +52,22 @@ mkdir -p "$out"
 lab=$(cd "$lab" && pwd -P)
 out=$(cd "$out" && pwd -P)
 work_root=$(awk -F'\t' '$1 == "work_root" { print $2 }' "$lab/meta.tsv")
+repo=$(awk -F'\t' '$1 == "repo" { print $2 }' "$lab/meta.tsv")
+base=$(awk -F'\t' '$1 == "base" { print $2 }' "$lab/meta.tsv")
+glob_specs=()
+while IFS= read -r p; do glob_specs+=(":(glob)$p"); done < <(awk -F'\t' '$1 == "text_path" { print $2 }' "$lab/meta.tsv")
+# The condition text: files under --text-path that some condition commit changes. Text that
+# every condition shares stays in the judge's diff, because it names no condition.
+mapfile -t condition_files < <(
+  tail -n +2 "$lab/conditions.tsv" | cut -f3 | while IFS= read -r commit; do
+    git -C "$repo" diff --name-only "$base" "$commit" -- ${glob_specs[@]+"${glob_specs[@]}"}
+  done | sort -u
+)
+text_specs=()
+for f in ${condition_files[@]+"${condition_files[@]}"}; do
+  text_specs+=(":(literal)$f")
+  excludes+=(":(exclude,literal)$f")
+done
 for root in "$lab" "$work_root"; do
   case "$out/" in "$root/"*) die "--out must be outside $root" ;; esac
   case "$root/" in "$out/"*) die "$root must be outside --out" ;; esac
@@ -58,9 +78,11 @@ sed_literal() { printf '%s' "$1" | sed 's/[][\.|$*^/]/\\&/g'; }
 
 mapfile -t ids < <(tail -n +2 "$lab/key.tsv" | cut -f1 | shuf)
 width=${#ids[@]}; width=${#width}
-printf 'label\trun_id\n' > "$lab/blind-key.tsv"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "$lab/.blind-tmp.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+
+printf 'label\trun_id\n' > "$tmp/blind-key.tsv"
+printf 'run_id\tfiles_changed\tlines_added\tlines_removed\n' > "$tmp/text-edits.tsv"
 
 n=0
 for id in "${ids[@]}"; do
@@ -90,7 +112,13 @@ for id in "${ids[@]}"; do
       printf '%s\n' "$path" >> "$out/$label/missing-artifacts.txt"
     fi
   done
-  printf '%s\t%s\n' "$label" "$id" >> "$lab/blind-key.tsv"
+  if [ ${#text_specs[@]} -gt 0 ]; then
+    GIT_INDEX_FILE=$index git -C "$dir" add -A -- "${text_specs[@]}"
+    GIT_INDEX_FILE=$index git -C "$dir" diff --cached --numstat "$root_commit" -- "${text_specs[@]}" \
+      | awk -F'\t' -v id="$id" '{ f++; a += $1; r += $2 } END { printf "%s\t%d\t%d\t%d\n", id, f, a, r }' \
+      >> "$tmp/text-edits.tsv"
+  fi
+  printf '%s\t%s\n' "$label" "$id" >> "$tmp/blind-key.tsv"
 done
 
 # Fail when any blinded file still holds a run id, a lab or work root path, or a condition commit.
@@ -104,4 +132,6 @@ if leaks=$(grep -rlF -f "$patterns" "$out"); then
   printf 'blind.sh: these blinded files still hold a run id, a lab or work root path, or a condition commit:\n%s\n' "$leaks" >&2
   exit 1
 fi
-printf 'Blinded %s runs into %s. The key is in %s/blind-key.tsv.\n' "$n" "$out" "$lab"
+mv "$tmp/blind-key.tsv" "$lab/blind-key.tsv"
+mv "$tmp/text-edits.tsv" "$lab/text-edits.tsv"
+printf 'Blinded %s runs into %s. The key is in %s/blind-key.tsv; text edits are in %s/text-edits.tsv.\n' "$n" "$out" "$lab" "$lab"

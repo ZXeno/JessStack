@@ -29,8 +29,8 @@ If zero prose survives Step 2, or if you are reviewing a single short file whose
 
 Run the **jessstack:blinded-eval** skill whenever surviving prose remains to justify. It owns blinding, isolation, transcript audit, grading, and the scorecard. Use these settings:
 
-1. Pick 1 or 2 representative real tasks from the repository, each with an objective rubric and automated stress or probe tests.
-2. Pre-register the prune rule before running any arm. For example, drop the larger text set unless its median beats the smaller set by at least 2 points with no probe regressions.
+1. Pick 1 or 2 real tasks from the repository where the surviving prose can change the outcome, each with an objective rubric and automated stress or probe tests. Prefer a past bug or review finding that the prose addresses. A task that never triggers a rule cannot justify deleting it.
+2. Pre-register the prune rule before running any arm. For example, drop the larger text set unless its median beats the smaller set by at least 2 points with no probe regressions. List the guardrails that Step 2.3 kept and that no task triggers in `exempt_text`, and set `ceiling` to `inconclusive`.
 3. Run 3 fresh isolated replicates per condition on clean commits that differ only in the text under test:
    - Condition A has the full current instructions and skills.
    - Condition B has domain-only instructions.
@@ -41,6 +41,6 @@ Run the **jessstack:blinded-eval** skill whenever surviving prose remains to jus
 ## 4. Report, prune by the rule, and encode failures
 
 1. Report the scorecard across Conditions A, B, and C with medians, replicate spreads, probe pass rates, and byte sizes before and after.
-2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or artifacts, and every case where extra text helped or hurt.
-3. Delete every doc, rule, or skill that fails the pre-registered prune rule. Never rationalize keeping prose that missed the bar.
-4. Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose.
+2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or artifacts, and every case where extra text helped or hurt. Include the doc edits in `text-edits.tsv`: a run that spends effort keeping a long doc in sync shows its cost.
+3. Delete every doc, rule, or skill that fails the pre-registered prune rule, except the `exempt_text`. A pair that the scorecard marks inconclusive at the ceiling keeps its text until a harder task decides it. Never rationalize keeping prose that missed the bar.
+4. Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose. Include detours that recur in every condition, such as code moved to fit a limit or counts edited by hand: fix the friction in the code.

@@ -12,7 +12,9 @@ Usage: run-candidate.sh --lab <dir> --prompt-file <file> (--run <id> ... | --all
 
 Runs `claude -p` in each run directory, with the prompt on stdin. The arguments come from
 <lab>/args/common and <lab>/args/<condition>, one argument per line. The script skips
-blank lines and lines that start with "#".
+blank lines and lines that start with "#". Each run gets its own TMPDIR,
+<work-root>/<run id>/tmp, next to the run directory and outside its git tree, so runs
+do not share a temp directory or fill a small /tmp.
 
   --lab          Lab directory from make-conditions.sh.
   --prompt-file  Prompt for the candidate. Use the same file for each run of a task.
@@ -111,10 +113,14 @@ for id in "${runs[@]}"; do
   cond_args=()
   read_args "$lab/args/$cond" cond_args
 
+  run_tmp="$(dirname "$dir")/tmp"
+  mkdir -p "$run_tmp"
+
   started=$(date -u +%FT%TZ)
   rc=0
   (
     cd "$dir"
+    export TMPDIR="$run_tmp"
     claude -p --output-format stream-json --verbose --no-session-persistence \
       ${model:+--model "$model"} \
       ${common_args[@]+"${common_args[@]}"} ${cond_args[@]+"${cond_args[@]}"} \
