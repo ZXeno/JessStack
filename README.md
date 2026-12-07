@@ -4,7 +4,8 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 
 ### Attributions
 
-- `unslop`, `architect`, `why`, `typescript-best-practices`, `principle-boundary-discipline`, `principle-type-system-discipline` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
+- `unslop`, `architect`, `why`, `typescript-best-practices`, `principle-boundary-discipline`, `principle-type-system-discipline`, `principle-encode-lessons-in-structure`, `no-prose` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
+- `blinded-eval` - adapted from the Eval playbook of `poteto-mode` by [poteto](https://github.com/cursor/plugins/tree/main/pstack)
 - `svelte-code-writer` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `svelte-core-bestpractices` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `frontend-design` - [Anthropic](https://github.com/anthropics/skills)
@@ -36,7 +37,7 @@ claude plugin install jessstack@jessstack
 
 Claude Code loads the plugin from your clone and does not copy it. A change to a file in the clone takes effect at the next session start, or when you run `/reload-plugins` in a session.
 
-The plugin adds the prefix `jessstack:` to each name. Run a skill as `/jessstack:<skill>`, for example `/jessstack:review-pr`, and a command as `/jessstack:<command>`. The agents are `jessstack:comment-terminator` and `jessstack:test-guy`.
+The plugin adds the prefix `jessstack:` to each name. Run a skill as `/jessstack:<skill>`, for example `/jessstack:review-pr`, and a command as `/jessstack:<command>`. The agents are `jessstack:blind-judge`, `jessstack:comment-terminator`, and `jessstack:test-guy`.
 
 If you copied skills, commands, or agents from this repo to `~/.claude/` before, delete those copies. Claude Code loads the copies and the plugin, so each item shows two times.
 
@@ -55,6 +56,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | Skill | Use |
 |---|---|
 | `adversarial-pr-review` | Review a pull request with three primed reviewer sub-agents and a meta-reviewer. Write the findings that survive to a report file, or post them to the pull request, as the PR review delivery says. |
+| `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
 | `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
@@ -88,6 +90,8 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. Only the user can start this skill. |
 | `principle-boundary-discipline` | Validate and handle errors only where data crosses a system boundary. Trust internal types, and keep business logic in pure functions. Only the user can start this skill. |
 | `principle-type-system-discipline` | Make illegal states unrepresentable: brand semantic primitives, parse external data at boundaries, and derive types from authoritative schemas. Only the user can start this skill. |
+| `principle-encode-lessons-in-structure` | Encode a lesson that recurs as a lint, metadata flag, runtime check, or script instead of more text. When a structural fix exists, use only that fix. Only the user can start this skill. |
+| `no-prose` | Audit agent-facing prose. Delete claims that restate code, turn enforceable claims into checks, and test the prose that remains with the `blinded-eval` skill. Only the user can start this skill. |
 
 ### Anthropic skills
 
@@ -129,6 +133,7 @@ Refer to [`commands/README.md`](commands/README.md) for the arguments and the st
 
 | Agent | Use |
 |---|---|
+| `blind-judge` | Score blinded outputs against a rubric by random label. It has only read-only file tools, so it cannot run git to identify a run. The `blinded-eval` skill spawns this agent. |
 | `comment-terminator` | Find comments and lint suppressions in C#, TypeScript, Rust, Svelte, Razor, and Python code, and flag workaround code. The `rm-comments` skill spawns this agent. |
 | `test-guy` | Run the test suite of the project and report each failed test with its file, line, error message, and stack trace. |
 
