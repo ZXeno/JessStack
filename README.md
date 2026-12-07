@@ -154,7 +154,7 @@ cp rules/*.md ~/.claude/rules/
 `skills/jessstack/setup-jessstack/scripts/statusline.sh` writes this line:
 
 ```
-<tokens> | Context: <pct>% | Session window: <pct>% | Weekly limit: <pct>% | Effort: <level>
+<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>
 ```
 
 | Segment | Value |
@@ -162,12 +162,15 @@ cp rules/*.md ~/.claude/rules/
 | `<tokens>` | `context_window.total_input_tokens` |
 | `Context` | `context_window.used_percentage` |
 | `Session window` | `rate_limits.five_hour.used_percentage`. The script shows `--` when Claude Code sends no value. |
+| `resets` | `rate_limits.five_hour.resets_at` in local 24-hour time. The script omits it when Claude Code sends no value. |
 | `Weekly limit` | `rate_limits.seven_day.used_percentage`. The script shows `--` when Claude Code sends no value. |
 | `Effort` | `effort.level`. The script omits this segment when the model has no effort setting. |
 
 The percentages change color along a gradient: green at 0%, yellow at 50%, and red at 100%.
 
-The script uses bash, grep, sed, and tr.
+The reset time changes color as the five-hour window passes: amber-gold at the start of the window and green at the reset. If you set `STATUSLINE_SESSION_RESET_COLOR_AT_50`, the gradient also passes through that color at the halfway point.
+
+The script uses bash, date, grep, sed, and tr.
 
 ### Install
 
@@ -205,6 +208,7 @@ Set the colors in the `env` block of `settings.json`. Write each color as a `#RR
 | `STATUSLINE_SESSION_WINDOW_LABEL_COLOR` | `Session window:` label | terminal |
 | `STATUSLINE_SEPARATOR_COLOR` | `\|` separators | terminal |
 | `STATUSLINE_NO_SESSION_DATA_COLOR` | `--` when Claude Code sends no session window value | terminal |
+| `STATUSLINE_SESSION_RESET_LABEL_COLOR` | `(resets:` and `)` around the reset time | terminal |
 | `STATUSLINE_WEEKLY_LIMIT_LABEL_COLOR` | `Weekly limit:` label | terminal |
 | `STATUSLINE_NO_WEEKLY_DATA_COLOR` | `--` when Claude Code sends no weekly limit value | terminal |
 | `STATUSLINE_EFFORT_LABEL_COLOR` | `Effort:` label | terminal |
@@ -212,6 +216,9 @@ Set the colors in the `env` block of `settings.json`. Write each color as a `#RR
 | `STATUSLINE_PERCENT_COLOR_AT_0` | Percentage at 0% | `#08A357` |
 | `STATUSLINE_PERCENT_COLOR_AT_50` | Percentage at 50% | `#D8B400` |
 | `STATUSLINE_PERCENT_COLOR_AT_100` | Percentage at 100% | `#EA0000` |
+| `STATUSLINE_SESSION_RESET_COLOR_AT_0` | Reset time at the start of the five-hour window | `#E8A317` |
+| `STATUSLINE_SESSION_RESET_COLOR_AT_50` | Reset time halfway through the five-hour window | none |
+| `STATUSLINE_SESSION_RESET_COLOR_AT_100` | Reset time at the reset | `#08A357` |
 
 Example:
 

@@ -1,116 +1,145 @@
 #!/usr/bin/env bash
 # Claude Code status line:
-# "<tokens> | Context: <pct>% | Session window: <pct>% | Weekly limit: <pct>% | Effort: <level>"
+# "<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>"
 # Percentages use a three-point color gradient (0% -> 50% -> 100%).
 # Shows reported values: context_window.total_input_tokens,
 # context_window.used_percentage, rate_limits.five_hour.used_percentage,
-# rate_limits.seven_day.used_percentage, effort.level.
-# Dependencies: grep, sed, tr (no jq). Linux, macOS bash 3.2+, Git Bash on Windows.
+# rate_limits.five_hour.resets_at, rate_limits.seven_day.used_percentage, effort.level.
+# Dependencies: date, grep, sed, tr (no jq). Linux, macOS bash 3.2+, Git Bash on Windows.
 
-# Set a variable to a color, or to the default when the value is empty or not a "#RRGGBB" color:
-# set_color <variable name> <value> <default>
+# Set <name> to the color in STATUSLINE_<name>, or to the default when that variable is empty
+# or does not hold a "#RRGGBB" color: set_color <name> <default>
 set_color() {
-  local value=${2// /} hex_pattern='^#?[0-9A-Fa-f]{6}$'
+  local setting="STATUSLINE_$1" value hex_pattern='^#?[0-9A-Fa-f]{6}$'
+  value=${!setting}
+  value=${value// /}
   if [[ $value =~ $hex_pattern ]]; then
     printf -v "$1" '%s' "$value"
   else
-    printf -v "$1" '%s' "$3"
+    printf -v "$1" '%s' "$2"
   fi
+}
+
+# Set the <name>_AT_0, <name>_AT_50, and <name>_AT_100 gradient targets:
+# set_gradient <name> <default at 0> <default at 50> <default at 100>
+set_gradient() {
+  set_color "${1}_AT_0" "$2"
+  set_color "${1}_AT_50" "$3"
+  set_color "${1}_AT_100" "$4"
 }
 
 # ---- Color settings --------------------------------------------------------
 # Set these in the "env" block of Claude Code's settings.json. See the README.
 # Write each color as a "#RRGGBB" hex value, for example "#FCEE54". The "#" is optional.
-# The last value on each line is the default, used when the variable is not set, is empty,
+# Each name below reads the STATUSLINE_<name> variable, for example STATUSLINE_TOKEN_COUNT_COLOR.
+# The values on each line are the defaults, used when the variable is not set, is empty,
 # or does not hold a "#RRGGBB" color.
 # A text color of "" uses the terminal's default text color.
 
 # Text colors
-set_color TOKEN_COUNT_COLOR "$STATUSLINE_TOKEN_COUNT_COLOR" ""
-set_color CONTEXT_LABEL_COLOR "$STATUSLINE_CONTEXT_LABEL_COLOR" ""
-set_color SESSION_WINDOW_LABEL_COLOR "$STATUSLINE_SESSION_WINDOW_LABEL_COLOR" ""
-set_color SEPARATOR_COLOR "$STATUSLINE_SEPARATOR_COLOR" ""
-set_color NO_SESSION_DATA_COLOR "$STATUSLINE_NO_SESSION_DATA_COLOR" ""
-set_color WEEKLY_LIMIT_LABEL_COLOR "$STATUSLINE_WEEKLY_LIMIT_LABEL_COLOR" ""
-set_color NO_WEEKLY_DATA_COLOR "$STATUSLINE_NO_WEEKLY_DATA_COLOR" ""
-set_color EFFORT_LABEL_COLOR "$STATUSLINE_EFFORT_LABEL_COLOR" ""
-set_color EFFORT_LEVEL_COLOR "$STATUSLINE_EFFORT_LEVEL_COLOR" ""
+set_color TOKEN_COUNT_COLOR ""
+set_color CONTEXT_LABEL_COLOR ""
+set_color SESSION_WINDOW_LABEL_COLOR ""
+set_color SEPARATOR_COLOR ""
+set_color NO_SESSION_DATA_COLOR ""
+set_color SESSION_RESET_LABEL_COLOR ""
+set_color WEEKLY_LIMIT_LABEL_COLOR ""
+set_color NO_WEEKLY_DATA_COLOR ""
+set_color EFFORT_LABEL_COLOR ""
+set_color EFFORT_LEVEL_COLOR ""
 
-# Percentage gradient targets. The script blends between them for other percentages.
-set_color PERCENT_COLOR_AT_0 "$STATUSLINE_PERCENT_COLOR_AT_0" "#08A357" # green
-set_color PERCENT_COLOR_AT_50 "$STATUSLINE_PERCENT_COLOR_AT_50" "#D8B400" # yellow
-set_color PERCENT_COLOR_AT_100 "$STATUSLINE_PERCENT_COLOR_AT_100" "#EA0000" # red
+# Gradient targets at 0, 50, and 100. The script blends between them for other positions.
+# With no 50 target, the gradient blends the 0 and 100 targets.
+# Percentages: green, yellow, red.
+set_gradient PERCENT_COLOR "#08A357" "#D8B400" "#EA0000"
+# Session reset time, from the start of the five-hour window (0) to the reset (100): amber-gold, none, green.
+set_gradient SESSION_RESET_COLOR "#E8A317" "" "#08A357"
 # ----------------------------------------------------------------------------
 
 input=$(printf '%s' "$(cat)" | tr -d '\r\n')
 ESC=$(printf '\033')
 RESET="${ESC}[0m"
 
-# Print the first used_percentage value found after the given key, or nothing.
-percent_after() {
+# Print the integer part of the first <field> value found after <key>, or nothing:
+# number_after <key> <field>
+number_after() {
   case "$input" in
     *"\"$1\""*) ;;
     *) return ;;
   esac
   printf '%s' "$input" \
     | sed "s/.*\"$1\"//" \
-    | grep -o '"used_percentage"[[:space:]]*:[[:space:]]*[^,}]*' \
+    | grep -o "\"$2\"[[:space:]]*:[[:space:]]*[^,}]*" \
     | head -n 1 \
     | sed 's/.*:[[:space:]]*//; s/\..*//'
 }
 
-# Set <prefix>_red, <prefix>_green, and <prefix>_blue to the channels of a "#RRGGBB" color.
-# The caller declares those variables local: split_color <color> <prefix>
-split_color() {
-  local digits=${1#\#}
-  printf -v "${2}_red" '%d' "$(( 16#${digits:0:2} ))"
-  printf -v "${2}_green" '%d' "$(( 16#${digits:2:2} ))"
-  printf -v "${2}_blue" '%d' "$(( 16#${digits:4:2} ))"
+# Print Unix epoch seconds as local HH:MM. GNU date takes -d @<seconds>; BSD and macOS date take -r.
+clock_time() {
+  date -d "@$1" +%H:%M 2>/dev/null || date -r "$1" +%H:%M 2>/dev/null
 }
 
-# Print the 24-bit text color escape for a "#RRGGBB" color, or nothing for the default color.
-color_escape() {
-  local color_red color_green color_blue
-  [ -z "$1" ] && return
-  split_color "$1" color
-  printf '%s[38;2;%d;%d;%dm' "$ESC" "$color_red" "$color_green" "$color_blue"
-}
-
-# Print text wrapped in a color: colorize <text> <color>. Text in the default color gets no escape codes.
+# Print text wrapped in a "#RRGGBB" color: colorize <text> <color>.
+# Text in the default color ("") gets no escape codes.
 colorize() {
-  local text=$1 color_code
-  color_code=$(color_escape "$2")
-  if [ -z "$color_code" ]; then
-    printf '%s' "$text"
-  else
-    printf '%s%s%s' "$color_code" "$text" "$RESET"
+  local digits=${2#\#}
+  if [ -z "$digits" ]; then
+    printf '%s' "$1"
+    return
   fi
+  printf '%s[38;2;%d;%d;%dm%s%s' "$ESC" \
+    $(( 16#${digits:0:2} )) $(( 16#${digits:2:2} )) $(( 16#${digits:4:2} )) "$1" "$RESET"
 }
 
-# Blend the two nearest gradient targets for a percentage. Prints a "#RRGGBB" color.
-percent_color() {
-  local percent=$1 start_color end_color distance_from_start
-  local start_red start_green start_blue end_red end_green end_blue
-  [ "$percent" -lt 0 ] && percent=0
-  [ "$percent" -gt 100 ] && percent=100
+# Blend two "#RRGGBB" colors. Prints a "#RRGGBB" color:
+# blend_colors <start color> <end color> <distance from start> <distance from start to end>
+blend_colors() {
+  local start=${1#\#} end=${2#\#} distance=$3 length=$4 offset blended='#'
+  for offset in 0 2 4; do
+    printf -v blended '%s%02X' "$blended" \
+      $(( (16#${start:offset:2} * (length - distance) + 16#${end:offset:2} * distance) / length ))
+  done
+  printf '%s' "$blended"
+}
 
-  # distance_from_start: 0 (start color) to 50 (end color).
-  if [ "$percent" -le 50 ]; then
-    start_color=$PERCENT_COLOR_AT_0
-    end_color=$PERCENT_COLOR_AT_50
-    distance_from_start=$percent
-  else
-    start_color=$PERCENT_COLOR_AT_50
-    end_color=$PERCENT_COLOR_AT_100
-    distance_from_start=$(( percent - 50 ))
+# Blend the two nearest targets of a gradient from set_gradient. Prints a "#RRGGBB" color.
+# gradient_color <gradient name> <position> <gradient length>
+gradient_color() {
+  local start_name="${1}_AT_0" middle_name="${1}_AT_50" end_name="${1}_AT_100"
+  local position=$2 length=$3 half
+  local from=${!start_name} middle=${!middle_name} to=${!end_name}
+  [ "$position" -lt 0 ] && position=0
+  [ "$position" -gt "$length" ] && position=$length
+
+  if [ -n "$middle" ]; then
+    half=$(( length / 2 ))
+    if [ "$position" -le "$half" ]; then
+      to=$middle
+      length=$half
+    else
+      from=$middle
+      position=$(( position - half ))
+      length=$(( length - half ))
+    fi
   fi
+  blend_colors "$from" "$to" "$position" "$length"
+}
 
-  split_color "$start_color" start
-  split_color "$end_color" end
-  printf '#%02X%02X%02X' \
-    $(( (start_red * (50 - distance_from_start) + end_red * distance_from_start) / 50 )) \
-    $(( (start_green * (50 - distance_from_start) + end_green * distance_from_start) / 50 )) \
-    $(( (start_blue * (50 - distance_from_start) + end_blue * distance_from_start) / 50 ))
+# Print a percentage in its gradient color, or "--" in the no-data color when the value is missing:
+# percent_text <percentage> <no-data color>
+percent_text() {
+  case "$1" in
+    ''|null) colorize "--" "$2" ;;
+    *) colorize "${1}%" "$(gradient_color PERCENT_COLOR "$1" 100)" ;;
+  esac
+}
+
+SESSION_WINDOW_SECONDS=18000
+
+# Print the "#RRGGBB" color for the share of the five-hour window that has passed:
+# session_reset_color <reset time in Unix epoch seconds>
+session_reset_color() {
+  gradient_color SESSION_RESET_COLOR $(( SESSION_WINDOW_SECONDS - ($1 - $(date +%s)) )) "$SESSION_WINDOW_SECONDS"
 }
 
 # Thousands separators without relying on locale support.
@@ -128,9 +157,10 @@ token_count=$(printf '%s' "$input" \
   | grep -o '"total_input_tokens"[[:space:]]*:[[:space:]]*[0-9]*' \
   | head -n 1 \
   | sed 's/.*:[[:space:]]*//')
-context_percent=$(percent_after context_window)
-session_percent=$(percent_after five_hour)
-weekly_percent=$(percent_after seven_day)
+context_percent=$(number_after context_window used_percentage)
+session_percent=$(number_after five_hour used_percentage)
+session_resets_at=$(number_after five_hour resets_at)
+weekly_percent=$(number_after seven_day used_percentage)
 # effort is absent when the model does not support the effort setting. Empty in that case.
 effort_level=$(printf '%s' "$input" \
   | sed -n 's/.*"effort"[[:space:]]*:[[:space:]]*{[^}]*"level"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p')
@@ -141,17 +171,19 @@ case "$context_percent" in ''|null) context_percent=0 ;; esac
 separator=$(colorize " | " "$SEPARATOR_COLOR")
 token_text=$(colorize "$(with_commas "$token_count")" "$TOKEN_COUNT_COLOR")
 context_label=$(colorize "Context:" "$CONTEXT_LABEL_COLOR")
-context_text=$(colorize "${context_percent}%" "$(percent_color "$context_percent")")
+context_text=$(percent_text "$context_percent")
 session_label=$(colorize "Session window:" "$SESSION_WINDOW_LABEL_COLOR")
-case "$session_percent" in
-  ''|null) session_text=$(colorize "--" "$NO_SESSION_DATA_COLOR") ;;
-  *) session_text=$(colorize "${session_percent}%" "$(percent_color "$session_percent")") ;;
+session_text=$(percent_text "$session_percent" "$NO_SESSION_DATA_COLOR")
+case "$session_resets_at" in
+  ''|null) ;;
+  *)
+    session_reset_time=$(clock_time "$session_resets_at")
+    [ -n "$session_reset_time" ] \
+      && session_text="$session_text $(colorize "(resets:" "$SESSION_RESET_LABEL_COLOR") $(colorize "$session_reset_time" "$(session_reset_color "$session_resets_at")")$(colorize ")" "$SESSION_RESET_LABEL_COLOR")"
+    ;;
 esac
 weekly_label=$(colorize "Weekly limit:" "$WEEKLY_LIMIT_LABEL_COLOR")
-case "$weekly_percent" in
-  ''|null) weekly_text=$(colorize "--" "$NO_WEEKLY_DATA_COLOR") ;;
-  *) weekly_text=$(colorize "${weekly_percent}%" "$(percent_color "$weekly_percent")") ;;
-esac
+weekly_text=$(percent_text "$weekly_percent" "$NO_WEEKLY_DATA_COLOR")
 
 printf '%s%s%s %s%s%s %s%s%s %s' \
   "$token_text" "$separator" \

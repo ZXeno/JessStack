@@ -50,7 +50,7 @@ Write the JessStack section into `~/.claude/CLAUDE.md`. The section holds the gl
 ## Status Line Setup
 The status line scripts need Bash. On Windows, they need Git for Windows. The config directory is `$CLAUDE_CONFIG_DIR`, or `~/.claude` when it is not set.
 
-1. Ask the user if they want the JessStack status line. It shows `<tokens> | Context: <pct>% | Session window: <pct>% | Weekly limit: <pct>% | Effort: <level>`. If they do not, skip this section.
+1. Ask the user if they want the JessStack status line. It shows `<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>`. If they do not, skip this section.
 2. Ask the user if you can add the `statusLine` configuration to their `settings.json`. Do not change `settings.json` unless the user approves.
 3. If the user approves, run `bash "${CLAUDE_SKILL_DIR}/scripts/install-statusline.sh"`. The script copies `statusline.sh` to the config directory, sets `statusLine` in `settings.json`, and backs up each file that it replaces.
 - If the script stops because `statusLine` runs a different command, show the user that command. Run the script again with `--force` only if the user approves the replacement.
