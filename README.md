@@ -12,6 +12,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 - `skill-creator` - [Anthropic](https://github.com/anthropics/skills)
 - `grill` - [Matt Pocock](https://github.com/mattpocock/skills)
 - `handoff` - [Matt Pocock](https://github.com/mattpocock/skills)
+- `extract-taste` - [ibelick](https://github.com/ibelick/skills)
 
 ## Contents
 
@@ -56,7 +57,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | Skill | Use |
 |---|---|
 | `adversarial-pr-review` | Review a pull request with three primed reviewer sub-agents and a meta-reviewer. Write the findings that survive to a report file, or post them to the pull request, as the PR review delivery says. |
-| `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
+| `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, check that each condition's text reaches the model, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
 | `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
@@ -99,6 +100,12 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 |---|---|
 | `frontend-design` | Give direction on the visual design of a new or changed user interface. |
 | `skill-creator` | Create skills, change skills, and measure how well a skill works. |
+
+### ibelick skills
+
+| Skill | Use |
+|---|---|
+| `extract-taste` | Turn a visual reference, such as a website, image, video, or app, into a canvas of its taste in code: palette, fonts, type scale, signature moment, and key elements. The skill writes the canvas to `taste/<source-slug>/` for an agent to build from. `measure.mjs` needs Node 18 or later and a Chromium browser. Without them, the skill reads the values by eye and says so. |
 
 ### Language skills
 

@@ -117,7 +117,9 @@ state, a dialog. A cover → a ticket, a tote, a gig poster. A photo → another
 
 A website: Palette, Fonts, Type scale, Signature, Button, two or three other elements, Motion if
 it moves beyond its states, Application. An image: Palette, Fonts if it has lettering, Type scale
-if more than one style, Signature, two or three of its marks, Application: 6–9 pieces. Light and
+if more than one style, Signature, two or three of its marks, Application: 6–9 pieces. Name a
+skipped Fonts or Type scale piece, and why, on an `Omits:` line in the header
+(`Omits: Fonts, Type scale · the poster has no lettering`). Light and
 dark modes, or a page that switches to dark bands: the palette shows both, and at least one
 element sits on the dark ground the way the source sets it.
 
@@ -163,7 +165,8 @@ header and `<title>`.
 
 `M check taste/<slug>/index.html <tmp>` fails on placeholders; rule and piece counts; rules
 without numbers, longer than a line or pinned to coordinates; fewer than 4 values; a missing
-Palette, Fonts, Type scale, Signature or Application piece; pieces wider than 720 other than one
+Palette, Fonts, Type scale, Signature or Application piece (Fonts and Type scale pass when the
+`Omits:` line names them); an id with a character other than a letter, digit, `-` or `_`; pieces wider than 720 other than one
 Layout and a Signature up to 960; the same large line in two pieces; picture files other than the
 source, the source used outside its Source piece, or a source without its `.gitignore`; duplicate
 ids; unloaded fonts; motion without reduced-motion; missing focus styles; console errors. It warns

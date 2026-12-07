@@ -2,6 +2,7 @@
   "name": "jessstack",
   "description": "JessStack skills, agents, and commands, with the third-party skills that JessStack uses.",
   "skills": [
+    "./skills/ibelick-skills",
     "./skills/jessstack",
     "./skills/lang-skills",
     "./skills/matt-pocock-skills",

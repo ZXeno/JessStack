@@ -34,6 +34,7 @@ function findChrome() {
     ...win.flatMap((d) => [join(d, 'Google/Chrome/Application/chrome.exe'), join(d, 'Microsoft/Edge/Application/msedge.exe'), join(d, 'BraveSoftware/Brave-Browser/Application/brave.exe')]),
     ...cached(join(home, 'Library/Caches/ms-playwright'), /^chromium-\d/, ['chrome-mac/Chromium.app/Contents/MacOS/Chromium']),
     ...cached(join(home, 'Library/Caches/ms-playwright'), /^chromium-\d/, ['chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium']),
+    ...cached(join(home, '.cache/ms-playwright'), /^chromium-\d/, ['chrome-linux64/chrome']),
     ...cached(join(home, '.cache/ms-playwright'), /^chromium-\d/, ['chrome-linux/chrome']),
     ...cached(join(process.env.LOCALAPPDATA ?? home, 'ms-playwright'), /^chromium-\d/, ['chrome-win/chrome.exe']),
   ]
@@ -44,7 +45,7 @@ async function withPage(fn) {
   const chrome = findChrome()
   if (!chrome) throw new Error('No Chrome, Chromium, Edge or Brave found. Install one, or set CHROME_PATH to its binary.')
   const profile = mkdtempSync(join(tmpdir(), 'taste-'))
-  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
+  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' })
   const input = browser.stdio[3]
   const output = browser.stdio[4]
   const pending = new Map()
@@ -91,21 +92,46 @@ async function withPage(fn) {
     await send('Runtime.enable')
     return await fn(send, events, errors)
   } finally {
-    browser.kill()
-    await new Promise((r) => setTimeout(r, 300))
+    await stopBrowser(browser)
+    input.destroy()
+    output.destroy()
     try {
       rmSync(profile, { recursive: true, force: true })
     } catch {}
   }
 }
 
+// A Linux launcher script starts the real browser as its child, so the whole process group is
+// signalled and the profile is removed only after every process in it has exited.
+async function stopBrowser(browser) {
+  if (process.platform === 'win32') {
+    if (browser.exitCode !== null || browser.signalCode !== null) return
+    const exited = new Promise((r) => browser.once('exit', r))
+    browser.kill()
+    await timeout(exited, 5000)
+    return
+  }
+  const signal = (name) => {
+    try {
+      process.kill(-browser.pid, name)
+      return true
+    } catch {
+      return false
+    }
+  }
+  signal('SIGTERM')
+  for (let waited = 0; waited < 5000 && signal(0); waited += 100) await sleep(100)
+  signal('SIGKILL')
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const timeout =(p, ms) => Promise.race([p, sleep(ms).then(() => undefined)])
+const timeout = (p, ms) => Promise.race([p, sleep(ms).then(() => undefined)])
 
 async function go(send, events, url) {
-  const loaded = events('Page.loadEventFired')
-  await send('Page.navigate', { url })
-  await timeout(loaded, 30_000)
+  const loaded = events('Page.loadEventFired').then(() => true)
+  const { errorText } = await send('Page.navigate', { url })
+  if (errorText) throw new Error(`Could not load ${url}: ${errorText}`)
+  if (!(await timeout(loaded, 30_000))) console.error(`Warning: ${url} did not finish loading in 30 s; what follows may measure a partly loaded page.`)
 }
 
 async function evaluate(send, expression) {
@@ -248,15 +274,24 @@ const CONSENT = `(() => {
   // any language: accept first, else reject (either clears the banner), else hide it
   const accept = /^(accept|allow|agree|i agree|got it|ok|okay|accepter|tout accepter|j'accepte|autoriser|d'accord|akzeptieren|alle akzeptieren|zustimmen|einverstanden|aceptar|acepto|accetta|accetto|aceitar|accepteren|akkoord|godkänn|hyväksy)\\b/i
   const reject = /^(reject|decline|deny|refuser|tout refuser|ablehnen|alle ablehnen|rechazar|rifiuta|rejeitar|weigeren)\\b/i
+  const about = /cookie|consent|gdpr|rgpd|privacy|datenschutz|confidentialit|evästee|kakor/i
+  // only a button inside a fixed, sticky or dialog container that talks about cookies or consent
+  const inBanner = (el) => {
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      const p = getComputedStyle(e).position
+      if ((p === 'fixed' || p === 'sticky' || e.matches('dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]')) && about.test(e.textContent || '')) return true
+    }
+    return false
+  }
   const btns = [...document.querySelectorAll('button, a[role=button], [role=button], input[type=button], input[type=submit]')]
-    .filter((el) => el.getBoundingClientRect().width > 0)
+    .filter((el) => el.getBoundingClientRect().width > 0 && inBanner(el))
     .map((el) => ({ el, t: (el.textContent || el.value || '').trim().replace(/\\s+/g, ' ') }))
     .filter((b) => b.t.length <= 40)
   const b = btns.find((b) => accept.test(b.t)) || btns.find((b) => reject.test(b.t))
   if (b) { b.el.click(); return b.t }
   const banners = [...document.querySelectorAll('body *')].filter((el) => {
     const cs = getComputedStyle(el)
-    return (cs.position === 'fixed' || cs.position === 'sticky') && /cookie|consent|gdpr|rgpd|privacy|datenschutz|confidentialit/i.test(el.textContent || '') && el.getBoundingClientRect().height > 40 && el.getBoundingClientRect().top > 60
+    return (cs.position === 'fixed' || cs.position === 'sticky') && about.test(el.textContent || '') && el.getBoundingClientRect().height > 40 && el.getBoundingClientRect().top > 60
   })
   banners.forEach((el) => el.style.setProperty('display', 'none', 'important'))
   return banners.length ? 'hid a consent banner' : ''
@@ -481,9 +516,10 @@ const CHECK = `(async () => {
   const vars = [...document.querySelectorAll('head style')].map((s) => s.textContent).join('\\n').match(/--(?!canvas)[\\w-]+\\s*:/g) || []
   if (vars.length < 4) problems.push('Put the taste’s values in :root (--taste-ink, --taste-ground, --taste-sans, --taste-ease…), at least 4, and use them in the pieces.')
   const named = (re) => tpls.some((t) => re.test(t.dataset.name || ''))
+  const omits = (/^\\s*Omits:([^\\n]*)/m.exec(header) || ['', ''])[1]
   if (!named(/^Palette\\b/i)) problems.push('No “Palette · …” piece: a swatch for every colour in use, with hex, role and where it appears.')
-  if (!named(/^Fonts?\\b/i)) problems.push('No “Fonts · …” piece: a card per family with its weights and uses (skip only for a still without text).')
-  if (!named(/^Type scale\\b/i)) problems.push('No “Type scale · …” piece: every text style in use, labelled role · weight · size/line · tracking.')
+  if (!named(/^Fonts?\\b/i) && !/\\bFonts?\\b/i.test(omits)) problems.push('No “Fonts · …” piece: a card per family with its weights and uses. An image without lettering names it on an “Omits:” line in the header instead.')
+  if (!named(/^Type scale\\b/i) && !/\\bType scale\\b/i.test(omits)) problems.push('No “Type scale · …” piece: every text style in use, labelled role · weight · size/line · tracking. An image with one text style names it on an “Omits:” line in the header instead.')
   if (!named(/^Signature\\b/i)) problems.push('No “Signature · …” piece: the moment people remember from the source, drawn at full fidelity, up to 960 wide.')
   if (!named(/^Application\\b/i)) problems.push('No “Application · …” piece: the taste on an element the source does not have.')
   const kind = (t) => (/^(Layout|Signature)\\b/i.exec(t.dataset.name || '') || [''])[0].toLowerCase()
@@ -493,6 +529,7 @@ const CHECK = `(async () => {
   if (tpls.length < 6 || tpls.length > 14) problems.push(tpls.length + ' items; make 6–14.')
   const seen = new Set(), names = new Set()
   for (const t of tpls) {
+    if (!/^[\\w-]+$/.test(t.id)) problems.push('Id “' + t.id + '” has a character other than a letter, digit, - or _: rename it, since it names the piece’s shot file.')
     if (seen.has(t.id)) problems.push('Duplicate id: ' + t.id); seen.add(t.id)
     if (names.has(t.dataset.name)) problems.push('Duplicate name: ' + t.dataset.name); names.add(t.dataset.name)
     if (!t.dataset.w) warnings.push(t.id + ': no data-w; it falls back to 640.')
@@ -563,6 +600,7 @@ async function check(file, out) {
     const r = await evaluate(send, CHECK)
     const shots = []
     for (const it of r.items) {
+      if (!/^[\w-]+$/.test(it.id)) continue
       await viewport(send, Math.max(it.w, 320), 900, false, 2)
       await go(send, events, `${url}?solo=${encodeURIComponent(it.id)}`)
       await sleep(900)
