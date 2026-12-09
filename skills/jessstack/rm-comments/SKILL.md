@@ -1,7 +1,6 @@
 ---
 name: rm-comments
 description: Spawn the comment-terminator agent on a file set or diff, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments.
-disable-model-invocation: true
 ---
 
 # Remove comments
