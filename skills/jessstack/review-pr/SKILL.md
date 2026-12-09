@@ -7,7 +7,7 @@ description: Use when reviewing a pull request given its URL. Runs one reviewer 
 
 Two-pass review for a pull request. Pass 1 reviews the diff and finds issues. Pass 2 filters those issues down to only the ones worth posting. Built for small session/token budgets. Additional information may be provided such as a reference to a story.
 
-**Core principle:** Post only high-confidence, issues. Target Critical and High severity comments per PR.
+**Core principle:** Report every verified defect that the author would want to fix before the merge, whatever its severity. severity sets the order of the comments. It does not decide whether a verified bug is reported.
 
 ## Delivery
 
@@ -19,7 +19,7 @@ If the line is missing or holds another value, use `report`. Do not post to the 
 
 ## When to Use
 
-- Reviewing a PR given its URL
+- Reviewing a PR given its URL, or its base and head branches
 - Specifically requested to
 
 ## When NOT to Use
@@ -30,7 +30,7 @@ If the line is missing or holds another value, use `report`. Do not post to the 
 ### Step 1: Load the PR
 
 Find the hosting service from the PR URL. Use the tools for that service in this order:
-1. An MCP server for the service (for example Gitea, GitHub, or GitLab).
+1. An MCP server for the service (for example Gitea, GitHub, GitLab, or Azure DevOps).
 2. The CLI for the service (for example `tea`, `gh`, or `glab`).
 
 With those tools:
@@ -60,16 +60,17 @@ If a sub-agent does this pass, tell it to load the skills from step 2 with the `
 Review the diff directly. The submitted code likely has bugs, find them. Code reviews are a technical process, don't hedge, don't be polite, don't spare people's feelings. For each issue found, record:
 - **Category**: bug | security | performance | logic | style | convention | acceptance criteria
 - **Confidence**: high | medium | low
-- **Priority**: high | medium | low
+- **Severity**: high | medium | low
 - **Location**: file + line range
 - **Issue**: description
 - **Fix**: concrete suggestion
 - **Rule**: the rule or skill section it breaks, for a convention issue
+
 Only keep issues at medium+ confidence. Cover every category. Don't skip a category just because nothing obvious jumped out; check each deliberately.
 Include dead-code comments only when they are high confidence. Advise the author to validate the code is dead before removing it.
-If additional context is provided for acceptance criteria, consider these to be high-priority items.
+If additional context is provided for acceptance criteria, consider these to be high-severity items.
 
-Check the diff against `code-writing-helper`. Apply its "Before you write" and "While you write" sections to the changed code. From its "After you write: verify" section, check only that the PR adds a test for new behavior and a regression test for a bug fix. Record a violation as category `convention`, and name the section it breaks. It is medium priority, or high when the workaround hides a bug. A workaround that the PR copies from existing code counts, because the PR spreads it.
+Check the diff against `code-writing-helper`. Apply its "Before you write" and "While you write" sections to the changed code. From its "After you write: verify" section, check only that the PR adds a test for new behavior and a regression test for a bug fix. Record a violation as category `convention`, and name the section it breaks. It is medium severity, or high when the workaround hides a bug. A workaround that the PR copies from existing code counts, because the PR spreads it.
 
 For each issue about an error that can occur again, put a check in the Fix. Follow the trust order of `code-writing-helper`: a design or type change first, then a lint rule, a banned-API entry, an import-boundary rule, or a test. Propose a prose rule only when no check can express the constraint.
 
@@ -80,7 +81,9 @@ Re-read findings from Step 3 as if you were a second, skeptical reviewer. Valida
 - A nitpick, not a real bug/security/perf/logic/convention/acceptance-criteria issue
 - Not clearly actionable
 - Not verifiable
+
 A `code-writing-helper` violation is not a nitpick. Keep it when the code shows the violation and the PR adds or changes that code. If a Fix for an error that can occur again proposes prose where a check can hold the constraint, correct the Fix.
+
 Keep only high-confidence issues. If nothing survives, say the PR looks fine. Don't invent filler comments, do not leave compliments.
 
 ### Step 5: Deliver the review
