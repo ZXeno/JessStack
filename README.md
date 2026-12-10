@@ -13,6 +13,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 - `grill` - [Matt Pocock](https://github.com/mattpocock/skills)
 - `handoff` - [Matt Pocock](https://github.com/mattpocock/skills)
 - `extract-taste` - [ibelick](https://github.com/ibelick/skills)
+- `vendor/pele/` - [Pele](https://github.com/obsidianmd/pele) by kepano, MIT License. `LICENSE` is beside the bundle and includes the ISC notice for the Lucide icon in Pele.
 
 ## Contents
 
@@ -24,6 +25,8 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
 | `rules/` | Rule files for `~/.claude/rules/`. The plugin does not install these. |
+| `vendor/` | Third-party files that the skills use in place of a CDN or a package manager, with their licenses. `vendor/pele/update.sh <version>` replaces the Pele bundle and its license with a release from npm. |
+| `themes/` | The `light` and `dark` diagram themes for Pele, in `light.css` and `dark.css`. `show-me` and `visualize-pr` use the theme that the `preferred theme` line of the glossary sets. `check-contrast.py <theme.css>...` checks that text reaches 7:1 and outlines reach 3:1. Run it after you change a theme. |
 
 ## Install
 
@@ -52,14 +55,15 @@ The status line scripts and some skills run Bash commands. On native Windows, in
 
 `skills/jessstack/` holds my skills for Claude Code and other LLM agents.
 
-Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The glossary names the tracker, the name of a work item in that tracker, the PR review delivery, and the notification tool. The PR review delivery sets whether the review skills write a report file for you to check (`report`, the default) or post to the pull request (`post`). Run `setup-jessstack` once to write it.
+Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The glossary names the tracker, the source control service, the preferred theme of rendered diagrams (`light` or `dark`), the name of a work item in that tracker, the PR review delivery, and the notification tool. The PR review delivery sets whether the review skills write a report file for you to check (`report`, the default) or post to the pull request (`post`). Run `setup-jessstack` once to write it.
 
 | Skill | Use |
 |---|---|
-| `adversarial-pr-review` | Review a pull request with three primed reviewer sub-agents and a meta-reviewer. Write the findings that survive to a report file, or post them to the pull request, as the PR review delivery says. |
+| `assess-merge-risk` | Grade the merge risk of a pull request as low, medium, or high from five categories: alignment, impact, verification, rollback cost, and error detection. `review-pr` and `create-pr` use it. |
 | `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, check that each condition's text reaches the model, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
 | `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
 | `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
+| `create-pr` | Open a pull request for the current branch on the platform that the glossary names. Write the body from `resources/pull-request-template.md`: the work items, a summary with visuals from `visualize-pr`, before and after evidence, and the verdicts of `assess-merge-risk`. Then add the pull request to each work item. `full-send` uses it. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
 | `deep-research` | Research a topic across many sources with subagents, then write a report. |
 | `design-the-solution` | Before you write code, design a high-level solution for a set of requirements, a spec, a user story, or an issue. Sketch two designs and pick the one that fits best. Redesign a solution that needs a workaround. |
@@ -71,8 +75,19 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `resolve-pr-comments` | Validate each review comment on a pull request, fix the valid comments, verify the fixes, run `rm-comments`, and push. Then reply to and resolve each comment, and add Verification and Findings comments to the work item. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. Only the user can start this skill. |
-| `setup-jessstack` | Ask the user for the tracker, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Only the user can start this skill. |
+| `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Only the user can start this skill. |
+| `show-me` | Show a workflow, structure, or data flow as one to three Mermaid diagrams in a temporary HTML page. `scripts/render.mjs` renders the diagrams with the vendored Pele in the `light` or `dark` theme, and writes no scripts into the page. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
+| `visualize-pr` | Add trees, `diff` blocks, tables, and Mermaid diagrams to a pull request description or comment, in a format the platform renders. Find the platform from the source control line of the glossary, then the tracker, then the git remote. On Azure DevOps, use a rendered image or a plain-text diagram in place of Mermaid. `scripts/render-png.mjs` draws the PNG with the vendored Pele in the `light` or `dark` theme, and an installed Chromium-family browser or Firefox. |
+
+#### Requirements
+
+These skills run scripts. The scripts use only the files in `vendor/` and need no network access or package install.
+
+| Skill | Needs |
+|---|---|
+| `show-me` | Node 20 or later. |
+| `visualize-pr` | Node 22 or later, and Chrome, Chromium, Edge, Brave, or Firefox, for the Azure DevOps PNG only. The other platforms need nothing. |
 
 ### Matt Pocock skills
 
@@ -127,9 +142,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 
 | Command | Use |
 |---|---|
-| `impl-skuld-card` | Implement one Skuld card. Plan, code, test, open a pull request, and send a notification. |
 | `impl-work-plan` | Implement a saved plan file, for example a plan from `plan-work-item`. Save and open an implementation report when done. |
-| `multi-card-implement` | Implement more than one Skuld card with the same steps. |
 | `review-skuld-pr` | Review a pull request against the acceptance criteria of its Skuld card. |
 
 Refer to [`commands/README.md`](commands/README.md) for the arguments and the steps of each command.

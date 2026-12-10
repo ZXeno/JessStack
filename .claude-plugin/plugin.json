@@ -9,9 +9,7 @@
     "./skills/pstack-skills"
   ],
   "commands": [
-    "./commands/impl-skuld-card.md",
     "./commands/impl-work-plan.md",
-    "./commands/multi-card-implement.md",
     "./commands/review-skuld-pr.md"
   ]
 }

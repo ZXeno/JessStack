@@ -34,6 +34,14 @@ Write the JessStack section into `~/.claude/CLAUDE.md`. The section holds the gl
 - If they do, on the "notify me with" line, replace <service or tool> with their choice. Ask if they have an MCP or other tool configured and document it in the `Notification Mechanism` section. Use that info when the user asks to be notified.
 - If there is no preferred mechanism, remove the `Notification Mechanism` section from the draft.
 
+## Source Control Setup
+1. Ask the user which service hosts their repositories and pull requests, such as Azure DevOps, GitHub, GitLab, Gitea, or Forgejo. If the tracker is Azure DevOps, GitHub Issues, or GitLab, offer that service as the default answer.
+2. Write it on the `source control` line, replacing "<replaced by `setup-jessstack`>".
+
+## Preferred Theme Setup
+1. Ask the user which theme the diagrams that JessStack skills render should use, with the `AskUserQuestion` tool. Give the options `light` and `dark`.
+2. Write `light` or `dark` on the `preferred theme` line, replacing "<replaced by `setup-jessstack`>".
+
 ## Claude Rules Setup
 `${CLAUDE_SKILL_DIR}/resources/jessstack_claude_rules.md` holds optional rules. Each `##` heading in the file starts a section.
 

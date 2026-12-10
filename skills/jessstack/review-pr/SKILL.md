@@ -86,7 +86,11 @@ A `code-writing-helper` violation is not a nitpick. Keep it when the code shows 
 
 Keep only high-confidence issues. If nothing survives, say the PR looks fine. Don't invent filler comments, do not leave compliments.
 
-### Step 5: Deliver the review
+### Step 5: Assess Merge Risk
+
+Before writing the report, invoke `assess-merge-risk`. Follow the skill's guidance on determining if a pull request is worth merging.
+
+### Step 6: Deliver the review
 
 Read the `pr review delivery` line and the `review report directory` line of the JessStack glossary. Comment format:
 
@@ -116,4 +120,5 @@ If no issues survived, the review is one summary comment stating the PR looks go
 | Follow-up pass | Same/second agent, filters to high-confidence |
 | Target output | medium and up confidence comments |
 | Skills | Load `code-writing-helper`, and a skill matching the code's language/framework, before reviewing |
+| Merge Assessment | Load `assess-merge-risk`, after reviewing the pull request and before writing the report |
 | Delivery | The `pr review delivery` line of the glossary. `report` (the default) writes a file and posts nothing. `post` posts to the PR, and writes a file for each comment that does not post |

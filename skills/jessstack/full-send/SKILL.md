@@ -58,22 +58,18 @@ Add a fact to `agents.md` only when a future agent needs it and no check can enf
 
 ## Pull Request
 
-Commit the changes made during implementation. Create a pull-request to the default branch (typically `main`, `master`, or `trunk`).
+Commit the changes made during implementation.
 
-1. In the pull request description, write the following information:
-  - The work item title and id
-  - A short but detailed description (like a changelist) of what the change does
-  - The manual test steps, for a frontend change.
+1. Create the pull request to the default branch with the `create-pr` skill. It writes the work item title and ID into the description, and adds the pull request to the work item's pull request field.
 2. If possible, add a comment to the work item with these sections:
    - **Verification.** Each acceptance criterion and its evidence.
    - **Findings.** Each workaround that you found, with `file:line`.
-3. If the tracker's work item has a field to track the pull request and it is not set or does not contain the pull request, add it to the work item.
-4. If the user has configured their notification mechanism, notify the user via that defined process. If no notification mechanism has been configured, do not utilize a notification mechanism and omit any mention of it.
+3. If the user has configured their notification mechanism, notify the user via that defined process. If no notification mechanism has been configured, do not utilize a notification mechanism and omit any mention of it.
 
 
 ## Code Review - Fix - Repeat Loop
 
-1. Spin up a subagent to perform a `/review-pr` pass. If the user has asked for a more thorough, adversarial, deep, skeptical, or other higher-powered code review, use the `/adversarial-pr-review` skill.
+1. Spin up a subagent to perform a `/review-pr` pass.
 2. If any findings from the review pass are considered blocking, or of medium priority or higher, run a separate subagent to perform the `/resolve-pr-comments` skill.
 3. Repeat the previous 2 steps until no more findings meet those criteria.
 

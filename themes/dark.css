@@ -1,0 +1,48 @@
+/* dark: the dark JessStack theme for Pele diagrams.
+   Base colors: #07070F #1A1030 #331A58 #7B3FF2 #E9DDFF. */
+
+.pele {
+  --pele-bg: #110c22;
+  --pele-fg: #e9ddff;
+  --pele-muted: #a99bd0;
+  --pele-line: #8f7cc4;
+  --pele-surface: #1a1030;
+  --pele-surface-alt: #160e2b;
+  --pele-border: #7350bb;
+  --pele-accent: #9d6bff;
+}
+
+/* Groups set the fill only, so a mark below can add its outline. */
+.pele .blue :is(rect, polygon, circle) { fill: #172a5c; }
+.pele .orange :is(rect, polygon, circle) { fill: #4a2a1c; }
+.pele .purple :is(rect, polygon, circle) { fill: #331a58; }
+.pele .yellow :is(rect, polygon, circle) { fill: #3d3614; }
+.pele .teal :is(rect, polygon, circle) { fill: #0f3a40; }
+.pele .tan :is(rect, polygon, circle) { fill: #3a3026; }
+.pele .pink :is(rect, polygon, circle) { fill: #4a1942; }
+
+.pele .breaks :is(rect, polygon, circle),
+.pele .error :is(rect, polygon, circle) { fill: #2b0d22; stroke: #ff4f8b; stroke-width: 2.5px; }
+.pele .breaks text,
+.pele .error text { fill: #ff8cb3; }
+
+.pele .mayBreak :is(rect, polygon, circle),
+.pele .open :is(rect, polygon, circle) { fill: #2a1a10; stroke: #ff9a3d; stroke-width: 2.5px; }
+.pele .mayBreak text,
+.pele .open text { fill: #ffbd80; }
+
+.pele .bugPath :is(rect, polygon, circle) { stroke: #38c8ff; stroke-width: 2.5px; }
+
+.pele .repeats :is(rect, polygon, circle) { stroke: #c58cff; stroke-width: 2.5px; stroke-dasharray: 6 3; }
+
+.pele .target :is(rect, polygon, circle) { fill: #26124d; stroke: #9d6bff; stroke-width: 2.5px; }
+.pele .target text { fill: #e9ddff; }
+
+.pele .closed :is(rect, polygon, circle) { fill: #0d2b26; stroke: #34d399; stroke-width: 1.5px; }
+.pele .closed text { fill: #8ff0c6; }
+
+.pele .stub :is(rect, polygon, circle) { fill: #16122a; stroke: #7a7399; stroke-width: 1.5px; stroke-dasharray: 5 3; }
+.pele .stub text { fill: #b9b2d6; }
+
+.pele .note :is(rect, polygon, circle) { fill: #130f24; stroke: #4a3d73; stroke-width: 1px; }
+.pele .note text { fill: #c9bfe8; }
