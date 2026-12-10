@@ -9,10 +9,10 @@ Open the pull request with a body built from `<skill-dir>/resources/pull-request
 
 ## 1. Gather
 
-- **Platform.** Find it as `visualize-pr` Step 1 does: the `source control` line of the JessStack glossary first.
-- **Tools.** Use an MCP server for the platform first, then its CLI, for example `tea`, `gh`, `glab`, or `az repos`. If a call returns 401, 403, or another "unauthorized" result, stop and tell the user. Do not try a different tool.
+- **Platform.** Read the `source control` line of the JessStack glossary first.
+- **Tools.** Use an MCP server for the platform first, then its CLI, for example `tea`, `gh`, `glab`, or `az repos`.
 - **Target branch.** The branch the user names, or the default branch of the repository.
-- **Work items.** Take the ID of each work item from the user, the branch name, or the commit messages. Read each one with the tracker tools to get its title and full ID. If you find none, ask the user. If the user says the change has no work item, write "None" in the Work items section.
+- **Work items.** Take the ID of each work item from the user, the branch name. Read each one with the tracker tools to get its title and full ID. If you find none, ask the user. If the user says the change has no work item, omit the Work items section.
 
 ## 2. Write the body
 

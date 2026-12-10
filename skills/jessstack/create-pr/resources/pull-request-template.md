@@ -1,19 +1,15 @@
-## Work items
-
-- < Work item title > (`< full work item ID >`)
-
 ## Summary
 
-< 1 to 4 sentences: what the change does and why. >
+< A short 1-4 sentence description of the pull request >
 
 < Visuals from `visualize-pr`, each next to the sentence it supports. Delete this line when the change needs no visual. >
 
 ## Evidence
 
-- **Before:** < Screenshot, or the test or command output, before the change. For new behavior, write "None: new behavior." >
-- **After:** < Screenshot, or the test or command output, after the change. >
+- **Before:** < screenshot, test output, failing test run, omit for new behavior >
+- **After:** < screenshot, test, or command output, after the change. >
 
-< For a frontend change, the manual test steps as a numbered list. Delete this line for other changes. >
+< Before/after screenshots or a recording for user-visible changes; otherwise test or command output. >
 
 ## Merge risk: < low / medium / high >
 
