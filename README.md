@@ -4,7 +4,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 
 ### Attributions
 
-- `unslop`, `architect`, `why`, `typescript-best-practices`, `principle-boundary-discipline`, `principle-type-system-discipline`, `principle-encode-lessons-in-structure`, `no-prose` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
+- `unslop`, `architect`, `why`, `typescript-best-practices`, `principle-boundary-discipline`, `principle-type-system-discipline`, `principle-encode-lessons-in-structure`, `no-prose`, `sharpen` - [poteto](https://github.com/cursor/plugins/tree/main/pstack)
 - `blinded-eval` - adapted from the Eval playbook of `poteto-mode` by [poteto](https://github.com/cursor/plugins/tree/main/pstack)
 - `svelte-code-writer` - [sveltejs](https://github.com/sveltejs/ai-tools)
 - `svelte-core-bestpractices` - [sveltejs](https://github.com/sveltejs/ai-tools)
@@ -71,10 +71,11 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. Only the user can start this skill. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
 | `full-send` | Take a work item from plan to merged pull request in one run. Design the solution, write the plan in `.impl-plans/`, implement, run `rm-comments`, verify, and open a pull request. Then repeat review and fix passes in subagents until no blocking or medium findings remain. Write an implementation report, then run `complete-pr`. |
-| `plan-work-item` | Create an implementation plan for a work item and move the work item to In Progress. Design the solution, grill the user on the acceptance criteria, then save the plan as a handoff document in `.impl-plans/` or a location that the user gives. It makes no changes to the code. |
+| `plan-work-item` | Create an implementation plan for a work item and move the work item to In Progress. Design the solution, grill the user on the acceptance criteria, and test hidden assumptions with counter-examples. A fresh subagent with no grill context then checks the references of the plan, its hidden assumptions, its unstated changes in behavior, and its contradictions. The skill grills the user on each finding that holds up, saves the plan as a handoff document in `.impl-plans/` or a location that the user gives, and restates the plan with `say-it-back` for the user to approve. It makes no changes to the code. |
 | `resolve-pr-comments` | Validate each review comment on a pull request, fix the valid comments, verify the fixes, run `rm-comments`, and push. Then reply to and resolve each comment, and add Verification and Findings comments to the work item. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
-| `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. Only the user can start this skill. |
+| `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
+| `say-it-back` | Restate in your own words the goal, the problem, or the expectation from the input, so the user can confirm or correct it. Runs when the user asks you to confirm your understanding. `plan-work-item` uses it. |
 | `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Only the user can start this skill. |
 | `show-me` | Show a workflow, structure, or data flow as one to three Mermaid diagrams in a temporary HTML page. `scripts/render.mjs` renders the diagrams with the vendored Pele in the `light` or `dark` theme, and writes no scripts into the page. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
@@ -93,7 +94,7 @@ These skills run scripts. The scripts use only the files in `vendor/` and need n
 
 | Skill | Use |
 |---|---|
-| `grill` | Interview the user relentlessly about a plan, decision, or idea until you reach a shared understanding. |
+| `grill` | Interview the user relentlessly about a plan, decision, or idea until you reach a shared understanding. Ask each round as numbered questions with lettered options, a tradeoff for each option, and a recommendation. |
 | `handoff` | Write a handoff document from the current conversation for a different agent. Only the user can start this skill. |
 
 ### Pstack skills
@@ -103,11 +104,12 @@ These skills run scripts. The scripts use only the files in `vendor/` and need n
 | `unslop` | Remove AI writing patterns from text. |
 | `architect` | Before you write code, find each system that the change touches. Sketch two designs of the types, signatures, and module boundaries, and pick one. |
 | `why` | Find why code works as it does, or why a decision was made. Read the commits and pull request discussions, and cite them. Only the user can start this skill. |
-| `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. Only the user can start this skill. |
-| `principle-boundary-discipline` | Validate and handle errors only where data crosses a system boundary. Trust internal types, and keep business logic in pure functions. Only the user can start this skill. |
-| `principle-type-system-discipline` | Make illegal states unrepresentable: brand semantic primitives, parse external data at boundaries, and derive types from authoritative schemas. Only the user can start this skill. |
-| `principle-encode-lessons-in-structure` | Encode a lesson that recurs as a lint, metadata flag, runtime check, or script instead of more text. When a structural fix exists, use only that fix. Only the user can start this skill. |
+| `typescript-best-practices` | Rules for `.ts` and `.tsx` files: discriminated unions, branded types, no `as` casts, exhaustive checks, and validation at boundaries. `references/patterns.md` holds examples. |
+| `principle-boundary-discipline` | Validate and handle errors only where data crosses a system boundary. Trust internal types, and keep business logic in pure functions. |
+| `principle-type-system-discipline` | Make illegal states unrepresentable: brand semantic primitives, parse external data at boundaries, and derive types from authoritative schemas. |
+| `principle-encode-lessons-in-structure` | Encode a lesson that recurs as a lint, metadata flag, runtime check, or script instead of more text. When a structural fix exists, use only that fix. |
 | `no-prose` | Audit agent-facing prose. Delete claims that restate code, turn enforceable claims into checks, and test the prose that remains with the `blinded-eval` skill. Only the user can start this skill. |
+| `sharpen` | Make a task deeper, not bigger. Say what a top professional would do, the raw material and methods they would use, and what outside check would show the result is right. Then rewrite the prompt to ask for that. Only the user can start this skill. |
 
 ### Anthropic skills
 

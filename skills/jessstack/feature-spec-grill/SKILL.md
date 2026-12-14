@@ -11,7 +11,7 @@ A tracker project is the board, repository, or project in the tracker that holds
 
 ## Rules
 
-- Get facts from the tracker, the charter, and the codebase.
+- Get facts from the tracker, the charter if one exists, and the codebase.
 - Use the tools in the "Tracker MCP tools" table of the JessStack glossary. For an action that the table does not list, use the tracker tool that does that action. If no tracker tool does the action, tell the user. Then give them the text to enter by hand.
 - If the JessStack glossary names no tracker, tell the user to run /setup-jessstack and stop.
 - If no tool for the tracker is available, tell the user and stop.
@@ -136,14 +136,14 @@ Number each question. Letter each option. Give a tradeoff for each option and a 
 ```markdown
 -----
 
-**Q1. <Question title>**
+❓ **Q1. <Question title>**
 <Question. Include the facts from the codebase, charter, work item, work item attachments, or other relevant inputs that apply. Give the user enough context to understand the question.>
 
-a. <Option>. Tradeoff: <cost and benefit>.
-b. <Option>. Tradeoff: <cost and benefit>.
-c. <Option>. Tradeoff: <cost and benefit>.
+  - a. <Option>. Tradeoff: <cost and benefit>.
+  - b. <Option>. Tradeoff: <cost and benefit>.
+  - c. <Option>. Tradeoff: <cost and benefit>.
 
-Recommendation: <letter>. <Reason.>
+➡️ Recommendation: <letter>. <Reason.>
 
 -----
 
@@ -165,11 +165,11 @@ Security flag format, at the top of the message:
 **Q1. Token storage**
 The work item adds API tokens for webhook delivery. The codebase stores secrets in `config/secrets.yml` with no encryption. The charter lists PostgreSQL as the only datastore. How should tokens be stored?
 
-a. Store tokens in plain text in PostgreSQL. Tradeoff: no new parts, but a database leak exposes all tokens.
-b. Store a hash of each token in PostgreSQL. Tradeoff: a leak exposes no tokens, but users cannot see a token again after creation.
-c. Store tokens in an external secrets manager. Tradeoff: strong protection, but adds a service the charter does not list.
+  - a. Store tokens in plain text in PostgreSQL. Tradeoff: no new parts, but a database leak exposes all tokens.
+  - b. Store a hash of each token in PostgreSQL. Tradeoff: a leak exposes no tokens, but users cannot see a token again after creation.
+  - c. Store tokens in an external secrets manager. Tradeoff: strong protection, but adds a service the charter does not list.
 
-Recommendation: b. A hash protects tokens with no new service. Users can make a new token if they lose one.
+➡️ Recommendation: b. A hash protects tokens with no new service. Users can make a new token if they lose one.
 
 -----
 ```
