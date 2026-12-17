@@ -84,9 +84,9 @@ If the config directory is not `~/.claude`, put its path in `command`.
 3. Ask the user which key opens the sessions pane, with the `AskUserQuestion` tool. The pane comes from the jessstack `/sessions` command. By default, Ctrl+S stashes the prompt. Offer these options:
    - **Ctrl+S sessions, Alt+S stash (Recommended).** Ctrl+S opens the sessions pane, and the prompt stash moves to Alt+S. Set `"ctrl+s": "command:sessions"` and `"alt+s": "chat:stash"`.
    - **Alt+S sessions, Ctrl+S stash.** Ctrl+S keeps the prompt stash. Set `"alt+s": "command:sessions"`.
-   - The tool adds a field for a typed answer. If the user types a key, such as `ctrl+k`, set `"<key>": "command:sessions"`. If Claude Code reserves the key (`ctrl+c`, `ctrl+d`, `ctrl+m`, `ctrl+[`, `ctrl+i`, or `ctrl+h`), or the `Chat` block already binds it, tell the user and ask again.
+   - The tool adds a field for a typed answer. If the user types a key, such as `ctrl+k`, set `"<key>": "command:sessions"`. If Claude Code reserves the key (`ctrl+c`, `ctrl+d`, `ctrl+m`, `ctrl+[`, `ctrl+i`, or `ctrl+h`), or the `Chat` or `Pane` block already binds it, tell the user and ask again.
 
-   Put the bindings in the `Chat` block of `~/.claude/keybindings.json`, and keep the other bindings in the file. If the file does not exist, create it with this shape: `{ "bindings": [ { "context": "Chat", "bindings": { } } ] }`. If the user picks the Ctrl+S option and Ctrl+S then freezes the terminal, terminal flow control caught the key. Tell the user to add `stty -ixon` to their shell startup file.
+   Put the `command:sessions` and `chat:stash` bindings in the `Chat` block of `~/.claude/keybindings.json`. Also bind the sessions key to `pane:close` in a `Pane` block, for example `"ctrl+s": "pane:close"`. The pane takes the keyboard when it opens, and Claude Code sends the keys of a focused pane to the `Pane` context, so the `Chat` binding does not close it. Keep the other bindings in the file. If the file does not exist, create it with this shape: `{ "bindings": [ { "context": "Chat", "bindings": { } }, { "context": "Pane", "bindings": { } } ] }`. If the user picks the Ctrl+S option and Ctrl+S then freezes the terminal, terminal flow control caught the key. Tell the user to add `stty -ixon` to their shell startup file.
 
 Example Tool Table:
 ---

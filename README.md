@@ -24,7 +24,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | `commands/` | Slash commands that define workflows and workflow rules. The `effort` field in the frontmatter sets the effort level. |
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
-| `hooks/` | The hooks module of the plugin, which Claude Code runs as a mod. `register.tsx` is the entry point. `sessions-pane.tsx` adds the [sessions pane](#sessions-pane). |
+| `hooks/` | The hooks module of the plugin, which Claude Code runs as a mod. `register.tsx` is the entry point. `sessions-pane.tsx` adds the [sessions pane](#sessions-pane). Run `check.sh` after you change a module. It validates the plugin and type-checks the modules. |
 | `rules/` | Rule files for `~/.claude/rules/`. The plugin does not install these. |
 | `vendor/` | Third-party files that the skills use in place of a CDN or a package manager, with their licenses. `vendor/pele/update.sh <version>` replaces the Pele bundle and its license with a release from npm. |
 | `themes/` | The `light` and `dark` diagram themes for Pele, in `light.css` and `dark.css`. `show-me` and `visualize-pr` use the theme that the `preferred theme` line of the glossary sets. `check-contrast.py <theme.css>...` checks that text reaches 7:1 and outlines reach 3:1. Run it after you change a theme. |
@@ -180,11 +180,22 @@ cp rules/*.md ~/.claude/rules/
 
 ## Sessions pane
 
-`hooks/sessions-pane.tsx` adds the `/sessions` command. The command opens a pane that lists up to 20 sessions of the current project, newest first. In a wide fullscreen terminal, the pane is on the right side. In a narrow terminal, the pane is above the prompt.
+`hooks/sessions-pane.tsx` adds the `/sessions` command. The command opens a pane that lists up to 20 sessions of the current project, newest first. In a wide fullscreen terminal, the pane is on the right side, and it opens wide enough to show the longest title on one line. Claude Code limits that width to 45% of the terminal. If you resized the pane before, Claude Code opens it at your width. In a narrow terminal, the pane is above the prompt.
 
 Each row shows the title of a session and its age, for example `3h` or `2d`. The title is the name that you set, the title that Claude Code generated, or the last prompt, in that order. The pane shows the current session in bold, with the word `current`.
 
-Select a row to open that session in place of the current session. The pane uses `$.session.load`, which does the same swap as `/resume`. Claude Code keeps the session that you leave. To go back, select it in the pane or run `/resume`. After each swap, the pane reads the list again.
+If the prompt is empty, the pane takes the keyboard when it opens, and the newest session that is not the current session has the focus. Use these keys in the pane:
+
+| Key | Action |
+|---|---|
+| Up and Down | Move between the sessions. |
+| Enter | Open the selected session. |
+| Escape | Close the pane. |
+| Left | Nothing. The pane takes the key. |
+
+`/sessions` toggles the pane. If the pane is open, the command closes it.
+
+The pane opens a session in place of the current session. It uses `$.session.load`, which does the same swap as `/resume`. Claude Code keeps the session that you leave. To go back, select it in the pane or run `/resume`. After each swap, the pane reads the list again.
 
 Limits:
 
@@ -195,7 +206,12 @@ Limits:
 
 ### Key binding
 
-`setup-jessstack` offers to bind a key to the pane. To bind a key yourself, add a `command:sessions` binding to the `Chat` block of `~/.claude/keybindings.json`. This example moves the prompt stash from Ctrl+S to Alt+S, and makes Ctrl+S open the pane:
+`setup-jessstack` offers to bind a key to the pane. To bind a key yourself, edit `~/.claude/keybindings.json`:
+
+1. In the `Chat` block, bind the key to `command:sessions`. The key opens the pane, and closes it while the prompt has the keyboard.
+2. In the `Pane` block, bind the same key to `pane:close`. The key then closes the pane while the pane has the keyboard. Claude Code sends the keys of a focused pane to the `Pane` context, so the `Chat` binding does not reach it. This binding closes any focused pane, not only the sessions pane.
+
+This example moves the prompt stash from Ctrl+S to Alt+S, and makes Ctrl+S toggle the pane:
 
 ```json
 {
@@ -205,6 +221,12 @@ Limits:
       "bindings": {
         "ctrl+s": "command:sessions",
         "alt+s": "chat:stash"
+      }
+    },
+    {
+      "context": "Pane",
+      "bindings": {
+        "ctrl+s": "pane:close"
       }
     }
   ]

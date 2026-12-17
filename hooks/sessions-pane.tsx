@@ -39,6 +39,28 @@ const ageOf = (mtimeMs: number, now: number): string => {
   return `${Math.floor(days / 30)}mo`
 }
 
+const isWide = (code: number): boolean =>
+  (code >= 0x1100 && code <= 0x115f) ||
+  (code >= 0x2e80 && code <= 0xa4cf) ||
+  (code >= 0xac00 && code <= 0xd7a3) ||
+  (code >= 0xf900 && code <= 0xfaff) ||
+  (code >= 0xfe30 && code <= 0xfe4f) ||
+  (code >= 0xff00 && code <= 0xff60) ||
+  (code >= 0xffe0 && code <= 0xffe6) ||
+  (code >= 0x1f300 && code <= 0x1faff) ||
+  (code >= 0x20000 && code <= 0x3fffd)
+
+const columnsOf = (text: string): number => {
+  let width = 0
+  for (const char of text) width += isWide(char.codePointAt(0) ?? 0) ? 2 : 1
+  return width
+}
+
+// The widest title, plus the column a card Button keeps for its focus bar.
+// Claude Code clamps the request to between 24 columns and 45% of the terminal.
+const paneColumns = (list: Session[]): number =>
+  Math.max(0, ...list.map(s => columnsOf(s.label))) + 1
+
 const scan = async ($: EngineInterface): Promise<Session[]> => {
   const { transcriptPath } = await $.session.info()
   if (!transcriptPath) return []
@@ -83,8 +105,18 @@ export const registerSessionsPane = (on: On) => {
   })
 
   on('command.run', { command: COMMAND }, async $ => {
+    if ((await $.ui.panes()).some(pane => pane.id === PANE)) {
+      await $.ui.close({ id: PANE })
+      return {}
+    }
     sessions = await scan($)
-    await $.ui.open({ id: PANE, title: 'Sessions' })
+    await $.ui.open({
+      id: PANE,
+      title: 'Sessions',
+      focus: true,
+      closeOnEscape: true,
+      columns: paneColumns(sessions),
+    })
     return {}
   }).catch(($, e, next) => ({
     text: `jessstack: /${COMMAND} failed: ${next.error.message ?? next.error.kind}`,
@@ -100,26 +132,43 @@ export const registerSessionsPane = (on: On) => {
     return result
   }).catch(($, e, next) => next(e))
 
+  // Left does nothing while this pane holds the keyboard.
+  on('ui.key', { component: 'Pane', requestId: PANE, key: 'left' }, () => ({}))
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
     if (sessions === null) sessions = await scan($)
     const current = await $.session.id()
     const now = Date.now()
-    const room = Math.max(1, (e.viewport?.rows ?? 24) - 2)
+    // Each session takes two rows and a blank row after it. Up and Down move
+    // between buttons only while every session fits in the pane.
+    const room = Math.max(1, Math.floor(((e.viewport?.rows ?? 24) - 1) / 3))
+    const shown = sessions.slice(0, room)
+    const firstOther = shown.find(s => s.id !== current)?.id
 
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" gap={1}>
         {sessions.length === 0 && <Text dimColor>No sessions in this project.</Text>}
-        {sessions.slice(0, room).map(s =>
+        {shown.map(s =>
           s.id === current ? (
-            <Text bold wrap="truncate-end">
-              {s.label} <Text dimColor>current</Text>
-            </Text>
+            // paddingLeft matches the column a card Button keeps for its focus bar.
+            <Box flexDirection="column" paddingLeft={1}>
+              <Text bold wrap="truncate-end">{s.label}</Text>
+              <Text dimColor>current · {s.id.slice(0, 8)}</Text>
+            </Box>
           ) : (
-            <Button key={`open-${s.id}`} plain onPress={() => open($, s.id)}>
-              <Text wrap="truncate-end">
-                {s.label} <Text dimColor>{ageOf(s.mtimeMs, now)}</Text>
-              </Text>
+            <Button
+              key={`open-${s.id}`}
+              plain
+              {...(s.id === firstOther ? { autoFocus: true as const } : {})}
+              onPress={() => open($, s.id)}
+            >
+              <Box flexDirection="column">
+                <Text wrap="truncate-end">{s.label}</Text>
+                <Text dimColor>
+                  {ageOf(s.mtimeMs, now)} · {s.id.slice(0, 8)}
+                </Text>
+              </Box>
             </Button>
           ),
         )}
