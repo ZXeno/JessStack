@@ -65,7 +65,7 @@ Write the JessStack section into `~/.claude/CLAUDE.md`. The section holds the gl
 ## Status Line Setup
 The status line scripts need Bash. On Windows, they need Git for Windows. The config directory is `$CLAUDE_CONFIG_DIR`, or `~/.claude` when it is not set.
 
-1. Ask the user if they want the JessStack status line. It shows `<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>`. If they do not, skip this section.
+1. Ask the user if they want the JessStack status line. It shows `<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% (resets: <Nd or HH:MM>) | Effort: <level>`. If they do not, skip this section.
 2. Ask the user if you can add the `statusLine` configuration to their `settings.json`. Do not change `settings.json` unless the user approves.
 3. If the user approves, run `bash "${CLAUDE_SKILL_DIR}/scripts/install-statusline.sh"`. The script copies `statusline.sh` to the config directory, sets `statusLine` in `settings.json`, and backs up each file that it replaces.
 - If the script stops because `statusLine` runs a different command, show the user that command. Run the script again with `--force` only if the user approves the replacement.
@@ -87,6 +87,11 @@ If the config directory is not `~/.claude`, put its path in `command`.
    - The tool adds a field for a typed answer. If the user types a key, such as `ctrl+k`, set `"<key>": "command:sessions"`. If Claude Code reserves the key (`ctrl+c`, `ctrl+d`, `ctrl+m`, `ctrl+[`, `ctrl+i`, or `ctrl+h`), or the `Chat` or `Pane` block already binds it, tell the user and ask again.
 
    Put the `command:sessions` and `chat:stash` bindings in the `Chat` block of `~/.claude/keybindings.json`. Also bind the sessions key to `pane:close` in a `Pane` block, for example `"ctrl+s": "pane:close"`. The pane takes the keyboard when it opens, and Claude Code sends the keys of a focused pane to the `Pane` context, so the `Chat` binding does not close it. Keep the other bindings in the file. If the file does not exist, create it with this shape: `{ "bindings": [ { "context": "Chat", "bindings": { } }, { "context": "Pane", "bindings": { } } ] }`. If the user picks the Ctrl+S option and Ctrl+S then freezes the terminal, terminal flow control caught the key. Tell the user to add `stty -ixon` to their shell startup file.
+4. Ask the user if the sessions pane closes after it opens a session, with the `AskUserQuestion` tool. Offer these options:
+   - **Close the pane (Recommended).** Set the option to `true`.
+   - **Keep the pane open.** Set the option to `false`.
+
+   The option is `sessions_pane_close_on_open`, a `userConfig` option of the jessstack plugin. Write it in the user `~/.claude/settings.json` at `pluginConfigs["<plugin ID>"].options.sessions_pane_close_on_open`. Claude Code ignores this key in project and local settings. Find the plugin ID in `enabledPlugins`: it is the key that starts with `jessstack@`, for example `jessstack@jessstack`. Keep the other keys in `pluginConfigs` and in `options`. If `enabledPlugins` has no `jessstack@` key, tell the user to set the option later with `/config` or `/plugin configure <plugin ID>`, and skip the write.
 
 Example Tool Table:
 ---

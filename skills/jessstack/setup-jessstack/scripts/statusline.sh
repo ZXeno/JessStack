@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Claude Code status line:
-# "<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>"
+# "<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% (resets: <Nd or HH:MM>) | Effort: <level>"
+# The session window segment is left out when Claude Code sends no five-hour limit.
 # Percentages use a three-point color gradient (0% -> 50% -> 100%).
 # Shows reported values: context_window.total_input_tokens,
 # context_window.used_percentage, rate_limits.five_hour.used_percentage,
-# rate_limits.five_hour.resets_at, rate_limits.seven_day.used_percentage, effort.level.
+# rate_limits.five_hour.resets_at, rate_limits.seven_day.used_percentage,
+# rate_limits.seven_day.resets_at, effort.level.
 # Dependencies: date, grep, sed, tr (no jq). Linux, macOS bash 3.2+, Git Bash on Windows.
 
 # Set <name> to the color in STATUSLINE_<name>, or to the default when that variable is empty
@@ -41,10 +43,10 @@ set_color TOKEN_COUNT_COLOR ""
 set_color CONTEXT_LABEL_COLOR ""
 set_color SESSION_WINDOW_LABEL_COLOR ""
 set_color SEPARATOR_COLOR ""
-set_color NO_SESSION_DATA_COLOR ""
 set_color SESSION_RESET_LABEL_COLOR ""
 set_color WEEKLY_LIMIT_LABEL_COLOR ""
 set_color NO_WEEKLY_DATA_COLOR ""
+set_color WEEKLY_RESET_LABEL_COLOR ""
 set_color EFFORT_LABEL_COLOR ""
 set_color EFFORT_LEVEL_COLOR ""
 
@@ -54,6 +56,8 @@ set_color EFFORT_LEVEL_COLOR ""
 set_gradient PERCENT_COLOR "#08A357" "#D8B400" "#EA0000"
 # Session reset time, from the start of the five-hour window (0) to the reset (100): amber-gold, none, green.
 set_gradient SESSION_RESET_COLOR "#E8A317" "" "#08A357"
+# Weekly reset time, from the start of the seven-day window (0) to the reset (100): amber-gold, none, green.
+set_gradient WEEKLY_RESET_COLOR "#E8A317" "" "#08A357"
 # ----------------------------------------------------------------------------
 
 input=$(printf '%s' "$(cat)" | tr -d '\r\n')
@@ -135,11 +139,30 @@ percent_text() {
 }
 
 SESSION_WINDOW_SECONDS=18000
+WEEKLY_WINDOW_SECONDS=604800
+DAY_SECONDS=86400
 
-# Print the "#RRGGBB" color for the share of the five-hour window that has passed:
-# session_reset_color <reset time in Unix epoch seconds>
-session_reset_color() {
-  gradient_color SESSION_RESET_COLOR $(( SESSION_WINDOW_SECONDS - ($1 - $(date +%s)) )) "$SESSION_WINDOW_SECONDS"
+# Print " (resets: <time>)" with the time in its gradient color for the share of the window that has
+# passed, or nothing when the reset time is missing or the time text is empty:
+# reset_tag <reset time in Unix epoch seconds> <time text> <window seconds> <gradient name> <label color>
+reset_tag() {
+  case "$1" in ''|null) return ;; esac
+  [ -n "$2" ] || return
+  local color
+  color=$(gradient_color "$4" $(( $3 - ($1 - $(date +%s)) )) "$3")
+  printf ' %s %s%s' "$(colorize "(resets:" "$5")" "$(colorize "$2" "$color")" "$(colorize ")" "$5")"
+}
+
+# Print the time until a reset: whole days when it is a day or more away, else the local HH:MM:
+# days_or_clock <reset time in Unix epoch seconds>
+days_or_clock() {
+  case "$1" in ''|null) return ;; esac
+  local remaining=$(( $1 - $(date +%s) ))
+  if [ "$remaining" -ge "$DAY_SECONDS" ]; then
+    printf '%sd' $(( remaining / DAY_SECONDS ))
+  else
+    clock_time "$1"
+  fi
 }
 
 # Thousands separators without relying on locale support.
@@ -161,6 +184,7 @@ context_percent=$(number_after context_window used_percentage)
 session_percent=$(number_after five_hour used_percentage)
 session_resets_at=$(number_after five_hour resets_at)
 weekly_percent=$(number_after seven_day used_percentage)
+weekly_resets_at=$(number_after seven_day resets_at)
 # effort is absent when the model does not support the effort setting. Empty in that case.
 effort_level=$(printf '%s' "$input" \
   | sed -n 's/.*"effort"[[:space:]]*:[[:space:]]*{[^}]*"level"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p')
@@ -172,23 +196,26 @@ separator=$(colorize " | " "$SEPARATOR_COLOR")
 token_text=$(colorize "$(with_commas "$token_count")" "$TOKEN_COUNT_COLOR")
 context_label=$(colorize "Context:" "$CONTEXT_LABEL_COLOR")
 context_text=$(percent_text "$context_percent")
-session_label=$(colorize "Session window:" "$SESSION_WINDOW_LABEL_COLOR")
-session_text=$(percent_text "$session_percent" "$NO_SESSION_DATA_COLOR")
-case "$session_resets_at" in
+session_segment=""
+case "$session_percent" in
   ''|null) ;;
   *)
-    session_reset_time=$(clock_time "$session_resets_at")
-    [ -n "$session_reset_time" ] \
-      && session_text="$session_text $(colorize "(resets:" "$SESSION_RESET_LABEL_COLOR") $(colorize "$session_reset_time" "$(session_reset_color "$session_resets_at")")$(colorize ")" "$SESSION_RESET_LABEL_COLOR")"
+    session_reset_time=""
+    case "$session_resets_at" in ''|null) ;; *) session_reset_time=$(clock_time "$session_resets_at") ;; esac
+    session_segment="$(colorize "Session window:" "$SESSION_WINDOW_LABEL_COLOR") $(percent_text "$session_percent")"
+    session_segment="$session_segment$(reset_tag "$session_resets_at" "$session_reset_time" \
+      "$SESSION_WINDOW_SECONDS" SESSION_RESET_COLOR "$SESSION_RESET_LABEL_COLOR")$separator"
     ;;
 esac
 weekly_label=$(colorize "Weekly limit:" "$WEEKLY_LIMIT_LABEL_COLOR")
 weekly_text=$(percent_text "$weekly_percent" "$NO_WEEKLY_DATA_COLOR")
+weekly_text="$weekly_text$(reset_tag "$weekly_resets_at" "$(days_or_clock "$weekly_resets_at")" \
+  "$WEEKLY_WINDOW_SECONDS" WEEKLY_RESET_COLOR "$WEEKLY_RESET_LABEL_COLOR")"
 
-printf '%s%s%s %s%s%s %s%s%s %s' \
+printf '%s%s%s %s%s%s%s %s' \
   "$token_text" "$separator" \
   "$context_label" "$context_text" "$separator" \
-  "$session_label" "$session_text" "$separator" \
+  "$session_segment" \
   "$weekly_label" "$weekly_text"
 
 if [ -n "$effort_level" ]; then

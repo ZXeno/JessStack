@@ -79,7 +79,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
 | `say-it-back` | Restate in your own words the goal, the problem, or the expectation from the input, so the user can confirm or correct it. Runs when the user asks you to confirm your understanding. `plan-work-item` uses it. |
-| `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Then offer to keep session transcripts longer (`cleanupPeriodDays`), to bind Shift+Enter to a new line, and to bind a key to the sessions pane. The skill changes `settings.json` and `keybindings.json` only for the questions that the user approves. Only the user can start this skill. |
+| `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Then offer to keep session transcripts longer (`cleanupPeriodDays`), to bind Shift+Enter to a new line, to bind a key to the sessions pane, and to set whether the pane closes after it opens a session. The skill changes `settings.json` and `keybindings.json` only for the questions that the user approves. Only the user can start this skill. |
 | `show-me` | Show a workflow, structure, or data flow as one to three Mermaid diagrams in a temporary HTML page. `scripts/render.mjs` renders the diagrams with the vendored Pele in the `light` or `dark` theme, and writes no scripts into the page. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
 | `visualize-pr` | Add trees, `diff` blocks, tables, and Mermaid diagrams to a pull request description or comment, in a format the platform renders. Find the platform from the source control line of the glossary, then the tracker, then the git remote. On Azure DevOps, use a rendered image or a plain-text diagram in place of Mermaid. `scripts/render-png.mjs` draws the PNG with the vendored Pele in the `light` or `dark` theme, and an installed Chromium-family browser or Firefox. |
@@ -212,7 +212,7 @@ If the prompt is empty, the pane takes the keyboard when it opens, and the newes
 
 The pane opens a session in place of the current session. It uses `$.session.load`, which does the same swap as `/resume`. Claude Code keeps the session that you leave. To go back, select it in the pane or run `/resume`. After each swap, the pane reads the list again.
 
-After the pane opens a session, it closes. To keep it open, turn off the `sessions_pane_close_on_open` option: run `/config` and find the row "Close the sessions pane after it opens a session", or run `/plugin configure jessstack@jessstack`.
+After the pane opens a session, it closes. To keep it open, turn off the `sessions_pane_close_on_open` option: run `/config` and find the row "Close the sessions pane after it opens a session", or run `/plugin configure jessstack@jessstack`. `setup-jessstack` also asks about this option.
 
 Limits:
 
@@ -270,21 +270,22 @@ If Ctrl+S freezes the terminal, terminal flow control catches the key. Add `stty
 `skills/jessstack/setup-jessstack/scripts/statusline.sh` writes this line:
 
 ```
-<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% | Effort: <level>
+<tokens> | Context: <pct>% | Session window: <pct>% (resets: <HH:MM>) | Weekly limit: <pct>% (resets: <Nd or HH:MM>) | Effort: <level>
 ```
 
 | Segment | Value |
 |---|---|
 | `<tokens>` | `context_window.total_input_tokens` |
 | `Context` | `context_window.used_percentage` |
-| `Session window` | `rate_limits.five_hour.used_percentage`. The script shows `--` when Claude Code sends no value. |
-| `resets` | `rate_limits.five_hour.resets_at` in local 24-hour time. The script omits it when Claude Code sends no value. |
+| `Session window` | `rate_limits.five_hour.used_percentage`. The script leaves out the segment when Claude Code sends no value, for example when the account has no five-hour limit. |
+| Session window `resets` | `rate_limits.five_hour.resets_at` in local 24-hour time. The script omits it when Claude Code sends no value. |
 | `Weekly limit` | `rate_limits.seven_day.used_percentage`. The script shows `--` when Claude Code sends no value. |
+| Weekly limit `resets` | `rate_limits.seven_day.resets_at`. When the reset is 24 hours or more away, the script shows the whole days left, for example `3d`. Otherwise it shows the local 24-hour time. The script omits it when Claude Code sends no value. |
 | `Effort` | `effort.level`. The script omits this segment when the model has no effort setting. |
 
 The percentages change color along a gradient: green at 0%, yellow at 50%, and red at 100%.
 
-The reset time changes color as the five-hour window passes: amber-gold at the start of the window and green at the reset. If you set `STATUSLINE_SESSION_RESET_COLOR_AT_50`, the gradient also passes through that color at the halfway point.
+Each reset time changes color as its window passes: amber-gold at the start of the window and green at the reset. The session window uses the five-hour window, and the weekly limit uses the seven-day window. If you set `STATUSLINE_SESSION_RESET_COLOR_AT_50` or `STATUSLINE_WEEKLY_RESET_COLOR_AT_50`, that gradient also passes through the color at the halfway point.
 
 The script uses bash, date, grep, sed, and tr.
 
@@ -323,10 +324,10 @@ Set the colors in the `env` block of `settings.json`. Write each color as a `#RR
 | `STATUSLINE_CONTEXT_LABEL_COLOR` | `Context:` label | terminal |
 | `STATUSLINE_SESSION_WINDOW_LABEL_COLOR` | `Session window:` label | terminal |
 | `STATUSLINE_SEPARATOR_COLOR` | `\|` separators | terminal |
-| `STATUSLINE_NO_SESSION_DATA_COLOR` | `--` when Claude Code sends no session window value | terminal |
-| `STATUSLINE_SESSION_RESET_LABEL_COLOR` | `(resets:` and `)` around the reset time | terminal |
+| `STATUSLINE_SESSION_RESET_LABEL_COLOR` | `(resets:` and `)` around the session window reset time | terminal |
 | `STATUSLINE_WEEKLY_LIMIT_LABEL_COLOR` | `Weekly limit:` label | terminal |
 | `STATUSLINE_NO_WEEKLY_DATA_COLOR` | `--` when Claude Code sends no weekly limit value | terminal |
+| `STATUSLINE_WEEKLY_RESET_LABEL_COLOR` | `(resets:` and `)` around the weekly limit reset time | terminal |
 | `STATUSLINE_EFFORT_LABEL_COLOR` | `Effort:` label | terminal |
 | `STATUSLINE_EFFORT_LEVEL_COLOR` | Effort level | terminal |
 | `STATUSLINE_PERCENT_COLOR_AT_0` | Percentage at 0% | `#08A357` |
@@ -335,6 +336,9 @@ Set the colors in the `env` block of `settings.json`. Write each color as a `#RR
 | `STATUSLINE_SESSION_RESET_COLOR_AT_0` | Reset time at the start of the five-hour window | `#E8A317` |
 | `STATUSLINE_SESSION_RESET_COLOR_AT_50` | Reset time halfway through the five-hour window | none |
 | `STATUSLINE_SESSION_RESET_COLOR_AT_100` | Reset time at the reset | `#08A357` |
+| `STATUSLINE_WEEKLY_RESET_COLOR_AT_0` | Weekly reset time at the start of the seven-day window | `#E8A317` |
+| `STATUSLINE_WEEKLY_RESET_COLOR_AT_50` | Weekly reset time halfway through the seven-day window | none |
+| `STATUSLINE_WEEKLY_RESET_COLOR_AT_100` | Weekly reset time at the reset | `#08A357` |
 
 Example:
 
