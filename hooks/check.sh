@@ -21,5 +21,5 @@ cd "$root"
 npx -y -p typescript@5 tsc --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck \
   --target es2023 --lib es2023 --module esnext --moduleResolution bundler \
   --jsx react --jsxFactory h --jsxFragmentFactory Fragment \
-  "$types" hooks/*.tsx
+  "$types" types/index.d.ts hooks/*.tsx
 echo "check.sh: validate and type-check passed"

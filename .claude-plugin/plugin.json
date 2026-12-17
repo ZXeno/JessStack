@@ -11,5 +11,14 @@
   "commands": [
     "./commands/impl-work-plan.md",
     "./commands/review-skuld-pr.md"
-  ]
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "sessions_pane_close_on_open": {
+      "type": "boolean",
+      "title": "Close the sessions pane after it opens a session",
+      "description": "When on, the sessions pane closes after you select a session and it opens. When off, the pane stays open.",
+      "default": true
+    }
+  }
 }

@@ -25,6 +25,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
 | `hooks/` | The hooks module of the plugin, which Claude Code runs as a mod. `register.tsx` is the entry point. `sessions-pane.tsx` adds the [sessions pane](#sessions-pane). Run `check.sh` after you change a module. It validates the plugin and type-checks the modules. |
+| `types/` | `index.d.ts` declares the types of the hooks module and the values that it keeps in `$.state`. The sessions pane keeps its list of sessions there, so the list stays through `/reload-plugins`. |
 | `rules/` | Rule files for `~/.claude/rules/`. The plugin does not install these. |
 | `vendor/` | Third-party files that the skills use in place of a CDN or a package manager, with their licenses. `vendor/pele/update.sh <version>` replaces the Pele bundle and its license with a release from npm. |
 | `themes/` | The `light` and `dark` diagram themes for Pele, in `light.css` and `dark.css`. `show-me` and `visualize-pr` use the theme that the `preferred theme` line of the glossary sets. `check-contrast.py <theme.css>...` checks that text reaches 7:1 and outlines reach 3:1. Run it after you change a theme. |
@@ -182,14 +183,27 @@ cp rules/*.md ~/.claude/rules/
 
 `hooks/sessions-pane.tsx` adds the `/sessions` command. The command opens a pane that lists up to 20 sessions of the current project, newest first. In a wide fullscreen terminal, the pane is on the right side, and it opens wide enough to show the longest title on one line. Claude Code limits that width to 45% of the terminal. If you resized the pane before, Claude Code opens it at your width. In a narrow terminal, the pane is above the prompt.
 
-Each row shows the title of a session and its age, for example `3h` or `2d`. The title is the name that you set, the title that Claude Code generated, or the last prompt, in that order. The pane shows the current session in bold, with the word `current`.
+The pane reads sessions from two sources, and lists each session one time:
 
-If the prompt is empty, the pane takes the keyboard when it opens, and the newest session that is not the current session has the focus. Use these keys in the pane:
+- The transcript files of the project in `~/.claude/projects/`, including the sessions that ran in a worktree under the project root, such as `.claude/worktrees/`.
+- `claude agents --json --all`, which lists the background sessions of agent view and the sessions that are open in other terminals. The pane keeps only the rows whose directory is the project root or a directory below it.
+
+Each row shows the title of a session, then its status, its age, the first 8 characters of its session ID, and the worktree name if the session ran in a worktree. The title is the name that you set, the name in agent view, the title that Claude Code generated, or the last prompt, in that order. Sessions can have the same title, so use the session ID to tell them apart. The pane shows the current session in bold, with the word `current`.
+
+| Status | Meaning | Enter |
+|---|---|---|
+| `saved` | A saved session with no process. | Opens the session in place. |
+| `bg <state>` | A background session whose process has stopped, for example `bg done`. | Opens the session in place. |
+| `bg <state> · ← agent view` | A background session whose process runs. `empty` before `←` means that it has no conversation. | Shows a message. To open the session, press ← on an empty prompt and select it in agent view. |
+| `bg <state> · empty, nothing to open` | A background session with no saved transcript and no process. A move to the background that stopped before its first turn leaves this row. The conversation that it moved from is still intact, often with the same title. `/resume` cannot show this row. | Nothing. The row cannot take the focus. To remove the row, press Ctrl+X twice on it in agent view, or run `claude rm <id>`. |
+| `open in another terminal` | A session that is open in another terminal. | Nothing. The row cannot take the focus. |
+
+If the prompt is empty, the pane takes the keyboard when it opens, and the newest session that Enter can act on has the focus. Use these keys in the pane:
 
 | Key | Action |
 |---|---|
 | Up and Down | Move between the sessions. |
-| Enter | Open the selected session. |
+| Enter | Act on the selected session, as the status table says. |
 | Escape | Close the pane. |
 | Left | Nothing. The pane takes the key. |
 
@@ -197,10 +211,16 @@ If the prompt is empty, the pane takes the keyboard when it opens, and the newes
 
 The pane opens a session in place of the current session. It uses `$.session.load`, which does the same swap as `/resume`. Claude Code keeps the session that you leave. To go back, select it in the pane or run `/resume`. After each swap, the pane reads the list again.
 
+After the pane opens a session, it closes. To keep it open, turn off the `sessions_pane_close_on_open` option: run `/config` and find the row "Close the sessions pane after it opens a session", or run `/plugin configure jessstack@jessstack`.
+
 Limits:
 
-- The pane lists only the sessions of the current project.
+- The pane lists only the sessions of the current project and its worktrees under the project root. It does not list a worktree outside the project root.
 - A session opens from the pane only in the terminal.
+- The pane does not open a running background session in place. Use agent view for that session.
+- "In place" means that the pane replaces the conversation of the current Claude Code process, as `/resume` does. Claude Code has no command that switches sessions. In an agent view background session, the agent view row tracks the process and keeps its name, so a replace would put another conversation in that row under the old name. When the current session runs in agent view, the pane does not open sessions. Enter on a row shows a message that tells you to switch in agent view.
+- When the pane opens a session, Claude Code can keep the old session name on the prompt bar. The pane sets the name of the opened session to the title in its transcript, so the prompt bar shows that title. This writes the title to the transcript as a custom title, as `/rename` does. A session with no title keeps the old name on the prompt bar.
+- Claude Code can refuse to open a worktree session in place. Then the pane shows the reason.
 - Claude Code deletes transcripts after `cleanupPeriodDays` days, 30 by default. `setup-jessstack` can set a longer period.
 - The pane reads the titles from the transcript files in `~/.claude/projects/`. Claude Code does not document the format of these files, so a Claude Code update can change the titles that the pane shows.
 
