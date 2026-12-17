@@ -24,13 +24,14 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | `commands/` | Slash commands that define workflows and workflow rules. The `effort` field in the frontmatter sets the effort level. |
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
+| `hooks/` | The hooks module of the plugin, which Claude Code runs as a mod. `register.tsx` is the entry point. `sessions-pane.tsx` adds the [sessions pane](#sessions-pane). |
 | `rules/` | Rule files for `~/.claude/rules/`. The plugin does not install these. |
 | `vendor/` | Third-party files that the skills use in place of a CDN or a package manager, with their licenses. `vendor/pele/update.sh <version>` replaces the Pele bundle and its license with a release from npm. |
 | `themes/` | The `light` and `dark` diagram themes for Pele, in `light.css` and `dark.css`. `show-me` and `visualize-pr` use the theme that the `preferred theme` line of the glossary sets. `check-contrast.py <theme.css>...` checks that text reaches 7:1 and outlines reach 3:1. Run it after you change a theme. |
 
 ## Install
 
-The repo is a Claude Code plugin named `jessstack`. The plugin holds all skills, agents, agent rules, and commands in the repo. The repo is also a marketplace named `jessstack` that lists the plugin.
+The repo is a Claude Code plugin named `jessstack`. The plugin holds all skills, agents, agent rules, commands, and hooks in the repo. The repo is also a marketplace named `jessstack` that lists the plugin.
 
 Add the marketplace from your clone of the repo, then install the plugin:
 
@@ -41,7 +42,7 @@ claude plugin install jessstack@jessstack
 
 Claude Code loads the plugin from your clone and does not copy it. A change to a file in the clone takes effect at the next session start, or when you run `/reload-plugins` in a session.
 
-The plugin adds the prefix `jessstack:` to each name. Run a skill as `/jessstack:<skill>`, for example `/jessstack:review-pr`, and a command as `/jessstack:<command>`. The agents are `jessstack:blind-judge`, `jessstack:comment-terminator`, and `jessstack:test-guy`.
+The plugin adds the prefix `jessstack:` to each name. Run a skill as `/jessstack:<skill>`, for example `/jessstack:review-pr`, and a command as `/jessstack:<command>`. The agents are `jessstack:blind-judge`, `jessstack:comment-terminator`, and `jessstack:test-guy`. The `/sessions` command of the sessions pane has no prefix.
 
 If you copied skills, commands, or agents from this repo to `~/.claude/` before, delete those copies. Claude Code loads the copies and the plugin, so each item shows two times.
 
@@ -71,12 +72,13 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. Only the user can start this skill. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
 | `full-send` | Take a work item from plan to merged pull request in one run. Design the solution, write the plan in `.impl-plans/`, implement, run `rm-comments`, verify, and open a pull request. Then repeat review and fix passes in subagents until no blocking or medium findings remain. Write an implementation report, then run `complete-pr`. |
+| `loop-review` | Repeat review and fix rounds on a pull request until no finding of medium or high severity remains. Each round runs `review-pr` and `resolve-pr-comments` in separate subagents. The loop stops early on a disputed finding, a finding that returns after two fixes, a failed check, or the round limit (5 by default). Then run `rm-comments`, and write a report of each finding and fix to the review report directory. |
 | `plan-work-item` | Create an implementation plan for a work item and move the work item to In Progress. Design the solution, grill the user on the acceptance criteria, and test hidden assumptions with counter-examples. A fresh subagent with no grill context then checks the references of the plan, its hidden assumptions, its unstated changes in behavior, and its contradictions. The skill grills the user on each finding that holds up, saves the plan as a handoff document in `.impl-plans/` or a location that the user gives, and restates the plan with `say-it-back` for the user to approve. It makes no changes to the code. |
 | `resolve-pr-comments` | Validate each review comment on a pull request, fix the valid comments, verify the fixes, run `rm-comments`, and push. Then reply to and resolve each comment, and add Verification and Findings comments to the work item. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
 | `say-it-back` | Restate in your own words the goal, the problem, or the expectation from the input, so the user can confirm or correct it. Runs when the user asks you to confirm your understanding. `plan-work-item` uses it. |
-| `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Only the user can start this skill. |
+| `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Then offer to keep session transcripts longer (`cleanupPeriodDays`), to bind Shift+Enter to a new line, and to bind a key to the sessions pane. The skill changes `settings.json` and `keybindings.json` only for the questions that the user approves. Only the user can start this skill. |
 | `show-me` | Show a workflow, structure, or data flow as one to three Mermaid diagrams in a temporary HTML page. `scripts/render.mjs` renders the diagrams with the vendored Pele in the `light` or `dark` theme, and writes no scripts into the page. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
 | `visualize-pr` | Add trees, `diff` blocks, tables, and Mermaid diagrams to a pull request description or comment, in a format the platform renders. Find the platform from the source control line of the glossary, then the tracker, then the git remote. On Azure DevOps, use a rendered image or a plain-text diagram in place of Mermaid. `scripts/render-png.mjs` draws the PNG with the vendored Pele in the `light` or `dark` theme, and an installed Chromium-family browser or Firefox. |
@@ -175,6 +177,41 @@ Copy the files from the repo root:
 mkdir -p ~/.claude/rules
 cp rules/*.md ~/.claude/rules/
 ```
+
+## Sessions pane
+
+`hooks/sessions-pane.tsx` adds the `/sessions` command. The command opens a pane that lists up to 20 sessions of the current project, newest first. In a wide fullscreen terminal, the pane is on the right side. In a narrow terminal, the pane is above the prompt.
+
+Each row shows the title of a session and its age, for example `3h` or `2d`. The title is the name that you set, the title that Claude Code generated, or the last prompt, in that order. The pane shows the current session in bold, with the word `current`.
+
+Select a row to open that session in place of the current session. The pane uses `$.session.load`, which does the same swap as `/resume`. Claude Code keeps the session that you leave. To go back, select it in the pane or run `/resume`. After each swap, the pane reads the list again.
+
+Limits:
+
+- The pane lists only the sessions of the current project.
+- A session opens from the pane only in the terminal.
+- Claude Code deletes transcripts after `cleanupPeriodDays` days, 30 by default. `setup-jessstack` can set a longer period.
+- The pane reads the titles from the transcript files in `~/.claude/projects/`. Claude Code does not document the format of these files, so a Claude Code update can change the titles that the pane shows.
+
+### Key binding
+
+`setup-jessstack` offers to bind a key to the pane. To bind a key yourself, add a `command:sessions` binding to the `Chat` block of `~/.claude/keybindings.json`. This example moves the prompt stash from Ctrl+S to Alt+S, and makes Ctrl+S open the pane:
+
+```json
+{
+  "bindings": [
+    {
+      "context": "Chat",
+      "bindings": {
+        "ctrl+s": "command:sessions",
+        "alt+s": "chat:stash"
+      }
+    }
+  ]
+}
+```
+
+If Ctrl+S freezes the terminal, terminal flow control catches the key. Add `stty -ixon` to your shell startup file.
 
 ## Claude Code status line
 
