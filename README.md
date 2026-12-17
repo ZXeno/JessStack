@@ -195,7 +195,7 @@ Each row shows the title of a session, then its status, its age, the first 8 cha
 | `saved` | A saved session with no process. | Opens the session in place. |
 | `bg <state>` | A background session whose process has stopped, for example `bg done`. | Opens the session in place. |
 | `bg <state> · ← agent view` | A background session whose process runs. `empty` before `←` means that it has no conversation. | Shows a message. To open the session, press ← on an empty prompt and select it in agent view. |
-| `bg <state> · empty, nothing to open` | A background session with no saved transcript and no process. A move to the background that stopped before its first turn leaves this row. The conversation that it moved from is still intact, often with the same title. `/resume` cannot show this row. | Nothing. The row cannot take the focus. To remove the row, press Ctrl+X twice on it in agent view, or run `claude rm <id>`. |
+| `bg <state> · empty, nothing to open` | A background session with no saved transcript and no process. A move to the background that stopped before its first turn leaves this row. The conversation that it moved from is still intact, often with the same title. `/resume` cannot show this row. | Shows a message. To remove the row, press `r`, then `x`. |
 | `open in another terminal` | A session that is open in another terminal. | Nothing. The row cannot take the focus. |
 
 If the prompt is empty, the pane takes the keyboard when it opens, and the newest session that Enter can act on has the focus. Use these keys in the pane:
@@ -206,6 +206,7 @@ If the prompt is empty, the pane takes the keyboard when it opens, and the newes
 | Enter | Act on the selected session, as the status table says. |
 | Escape | Close the pane. |
 | Left | Nothing. The pane takes the key. |
+| `r`, then `x` | Remove the selected session from the list. After `r`, the row shows `x removes it`. Any other key cancels. |
 
 `/sessions` toggles the pane. If the pane is open, the command closes it.
 
@@ -223,6 +224,15 @@ Limits:
 - Claude Code can refuse to open a worktree session in place. Then the pane shows the reason.
 - Claude Code deletes transcripts after `cleanupPeriodDays` days, 30 by default. `setup-jessstack` can set a longer period.
 - The pane reads the titles from the transcript files in `~/.claude/projects/`. Claude Code does not document the format of these files, so a Claude Code update can change the titles that the pane shows.
+
+### Remove a session
+
+Press `r`, then `x`, on a session to remove it from the list, as Ctrl+X twice does in agent view. The pane cannot remove the current session or a session that is open in another terminal.
+
+- For an agent view row, the pane runs `claude rm <id>` first. That removes the row from agent view and deletes the worktree that Claude Code created for the session, if it is safe. If `claude rm` refuses, for example because the worktree has unpushed commits, the pane shows its message and keeps the session.
+- Then the pane hides the session. It keeps the session IDs of hidden sessions in the plugin store, which all sessions share.
+
+The transcript stays on disk, and `/resume` still lists the session. A hidden session comes back to the list when it becomes the current session again, for example after `/resume`.
 
 ### Key binding
 

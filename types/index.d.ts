@@ -31,6 +31,8 @@ declare module 'claude-code' {
       'sessions-pane-list': Shaped<Session[] | null>
       'sessions-pane-in-agent-view': boolean
       'sessions-pane-pending-title': Shaped<PendingTitle | null>
+      'sessions-pane-focused': SessionId | null
+      'sessions-pane-armed': SessionId | null
     }
   }
 }

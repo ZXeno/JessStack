@@ -10,6 +10,9 @@ const TAIL_BYTES = 65536
 const FOCUS_BAR_COLUMNS = 1
 const PANE_HEADER_ROWS = 1
 const ROWS_PER_SESSION = 3
+const ROW_KEY = 'session-'
+const HIDDEN_KEY = 'sessions-pane-hidden'
+const HIDDEN_LIMIT = 500
 
 const sessionList = atom({ plugin: 'jessstack', key: 'sessions-pane-list' } as const, null, {
   shape: 'sessions-1',
@@ -18,6 +21,8 @@ const inAgentView = atom({ plugin: 'jessstack', key: 'sessions-pane-in-agent-vie
 const pendingTitle = atom({ plugin: 'jessstack', key: 'sessions-pane-pending-title' } as const, null, {
   shape: 'pending-title-1',
 })
+const focusedRow = atom({ plugin: 'jessstack', key: 'sessions-pane-focused' } as const, null)
+const armedSession = atom({ plugin: 'jessstack', key: 'sessions-pane-armed' } as const, null)
 
 type TailInfo = { custom: string; ai: string; agentName: string; prompt: string; cwd: string }
 
@@ -44,6 +49,26 @@ const ownPid = async ($: EngineInterface): Promise<number | null> => {
 
 const isPaneOpen = async ($: EngineInterface): Promise<boolean> =>
   (await $.ui.panes()).some(pane => pane.id === PANE)
+
+const parseHidden = (value: unknown): SessionId[] =>
+  Array.isArray(value) ? value.filter((id): id is SessionId => typeof id === 'string' && isSessionId(id)) : []
+
+const readHidden = async ($: EngineInterface): Promise<SessionId[]> => parseHidden(await $.store.get(HIDDEN_KEY))
+
+const changeHidden = async ($: EngineInterface, change: (ids: SessionId[]) => SessionId[]) => {
+  for (;;) {
+    const held = await $.store.get(HIDDEN_KEY, { isVersioned: true })
+    const next = change(parseHidden(held.value)).slice(-HIDDEN_LIMIT)
+    if ((await $.store.set(HIDDEN_KEY, next, { ifVersion: held.version })).isSet) return
+  }
+}
+
+const hide = ($: EngineInterface, id: SessionId) =>
+  changeHidden($, ids => [...ids.filter(one => one !== id), id])
+
+const unhide = async ($: EngineInterface, id: SessionId) => {
+  if ((await readHidden($)).includes(id)) await changeHidden($, ids => ids.filter(one => one !== id))
+}
 
 const dirOf = (path: string): string => path.slice(0, path.lastIndexOf('/'))
 
@@ -166,9 +191,10 @@ const scan = async ($: EngineInterface, bound?: SessionId): Promise<Scan> => {
   const current = bound ?? (await currentSession($))
   const root = await projectRoot($)
   const ownDir = dirOf(transcriptPath)
-  const [transcripts, listed] = await Promise.all([
+  const [transcripts, listed, hidden] = await Promise.all([
     scanTranscripts($, dirOf(ownDir), ownDir, root),
     readAgents($, root),
+    readHidden($),
   ])
   const pid = await ownPid($)
   const agents = listed.filter(a => !(a.kind === 'interactive' && a.pid === pid && a.sessionId !== current))
@@ -183,6 +209,8 @@ const scan = async ($: EngineInterface, bound?: SessionId): Promise<Scan> => {
       time: Math.max(known?.time ?? 0, a.startedAt),
     })
   }
+
+  for (const id of hidden) if (id !== current) byId.delete(id)
 
   const all = [...byId.entries()].sort((a, b) => b[1].time - a[1].time)
   const shown = all.slice(0, LIMIT)
@@ -229,10 +257,17 @@ const statusOf = (s: Session): string => {
   return 'saved'
 }
 
-const canAct = (s: Session, current: SessionId): boolean =>
-  s.id !== current &&
-  !isOtherTerminal(s) &&
-  (isRunningBackground(s) || !isEmptyBackground(s))
+const canRemove = (s: Session, current: SessionId): boolean => s.id !== current && !isOtherTerminal(s)
+
+const canOpen = (s: Session, current: SessionId): boolean =>
+  canRemove(s, current) && (isRunningBackground(s) || !isEmptyBackground(s))
+
+const rowKey = (id: SessionId): string => `${ROW_KEY}${id}`
+
+const sessionOfRow = (element: string | undefined): SessionId | null => {
+  const id = element?.startsWith(ROW_KEY) ? element.slice(ROW_KEY.length) : ''
+  return isSessionId(id) ? id : null
+}
 
 const AGENT_VIEW_NOTE =
   'This session runs in agent view. Opening a session here would put it in this agent view row ' +
@@ -303,6 +338,43 @@ const open = async ($: EngineInterface, s: Session) => {
   }
 }
 
+const remove = async ($: EngineInterface, s: Session) => {
+  await update($, armedSession, () => null)
+  if (s.agent?.kind === 'background') {
+    const ran = await $.process.run(['claude', 'rm', s.agent.agentId ?? s.id], { timeoutMs: 30000 })
+    if (ran.exitCode !== 0) {
+      $.ui.toast(`"${s.label}" not removed: ${(ran.stderr || ran.stdout).trim()}`)
+      return
+    }
+  }
+  await hide($, s.id)
+  $.ui.toast(`Removed "${s.label}" from the list. /resume still lists it.`)
+  await rescan($)
+}
+
+const pressRow = async ($: EngineInterface, s: Session, current: SessionId) => {
+  if (canOpen(s, current)) await open($, s)
+  else $.ui.toast(`"${s.label}" has nothing to open. Press r, then x, to remove it.`)
+}
+
+// A ui.key hook that takes longer than 50 ms lets the key go on, so slow work runs after it returns.
+const afterKey = ($: EngineInterface, work: Promise<unknown>) => {
+  work.catch(err => $.ui.toast(`jessstack: ${String(err)}`))
+}
+
+const armFocused = async ($: EngineInterface) => {
+  const focusedId = await read($, focusedRow)
+  const focused = ((await read($, sessionList)) ?? []).find(s => s.id === focusedId)
+  const current = await currentSession($)
+  await update($, armedSession, () => (focused && canRemove(focused, current) ? focused.id : null))
+}
+
+const removeArmed = async ($: EngineInterface, armed: SessionId) => {
+  const target = ((await read($, sessionList)) ?? []).find(s => s.id === armed)
+  if (target) await remove($, target)
+  else await update($, armedSession, () => null)
+}
+
 const titleToSet = (pending: PendingTitle | null, sessionId: string, shown: string | undefined): string | null =>
   pending !== null && pending.id === sessionId && pending.title !== shown ? pending.title : null
 
@@ -318,8 +390,6 @@ const withTitle = async <R extends object>(
   if (pending !== null) await clearPendingTitle($)
   return result
 }
-
-const keepLeftInPane = () => ({})
 
 export const registerSessionsPane = (on: On, options: PaneOptions) => {
   paneOptions = options
@@ -357,12 +427,18 @@ export const registerSessionsPane = (on: On, options: PaneOptions) => {
 
   on('session.load', async ($, e, next) => {
     const result = await next(e)
-    if (result.id !== undefined && (await isPaneOpen($))) await rescan($, parseSessionId(result.id))
+    if (result.id !== undefined) {
+      const id = parseSessionId(result.id)
+      await unhide($, id)
+      if (await isPaneOpen($)) await rescan($, id)
+    }
     return result
   }).catch(($, e, next) => next(e))
 
   on('classic.SessionStart', async ($, e, next) => {
-    if (await isPaneOpen($)) await rescan($, parseSessionId(e.session_id))
+    const id = parseSessionId(e.session_id)
+    await unhide($, id)
+    if (await isPaneOpen($)) await rescan($, id)
     const result = await next(e)
     return e.source === 'resume' ? withTitle($, result, e.session_id, e.session_title) : result
   }).catch(($, e, next) => (next.called ? {} : next(e)))
@@ -371,23 +447,46 @@ export const registerSessionsPane = (on: On, options: PaneOptions) => {
     withTitle($, await next(e), e.session_id, e.session_title),
   ).catch(($, e, next) => (next.called ? {} : next(e)))
 
-  on('ui.key', { component: 'Pane', requestId: PANE, key: 'left' }, keepLeftInPane)
+  on('ui.focus', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
+    const result = await next(e)
+    await update($, focusedRow, () => sessionOfRow(e.element))
+    await update($, armedSession, () => null)
+    return result
+  }).catch(($, e, next) => next(e))
+
+  on('ui.key', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
+    if (e.key === 'left') return {}
+    const isPlain = !e.ctrl && !e.meta
+    if (isPlain && e.key === 'r') {
+      afterKey($, armFocused($))
+      return {}
+    }
+    const armed = await read($, armedSession)
+    if (armed === null) return next(e)
+    if (isPlain && e.key === 'x') {
+      afterKey($, removeArmed($, armed))
+      return {}
+    }
+    afterKey($, update($, armedSession, () => null))
+    return next(e)
+  })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const list = await read($, sessionList)
     if (list === null) return <Text dimColor>Reading sessions…</Text>
     const current = await currentSession($)
+    const armed = await read($, armedSession)
     const now = Date.now()
     const room = Math.max(1, Math.floor(((e.viewport?.rows ?? 24) - PANE_HEADER_ROWS) / ROWS_PER_SESSION))
     const shown = list.slice(0, room)
-    const firstAction = shown.find(s => canAct(s, current))?.id
+    const firstAction = shown.find(s => canOpen(s, current))?.id
 
     return (
       <Box flexDirection="column" gap={1}>
         {list.length === 0 && <Text dimColor>No sessions in this project.</Text>}
         {shown.map(s =>
-          !canAct(s, current) ? (
+          !canRemove(s, current) ? (
             <Box key={`row-${s.id}`} flexDirection="column" paddingLeft={FOCUS_BAR_COLUMNS}>
               <Text bold={s.id === current} dimColor={s.id !== current} wrap="truncate-end">
                 {s.label}
@@ -396,14 +495,20 @@ export const registerSessionsPane = (on: On, options: PaneOptions) => {
             </Box>
           ) : (
             <Button
-              key={`open-${s.id}`}
+              key={rowKey(s.id)}
               plain
               {...(s.id === firstAction ? { autoFocus: true as const } : {})}
-              onPress={() => open($, s)}
+              onPress={() => pressRow($, s, current)}
             >
               <Box flexDirection="column">
-                <Text wrap="truncate-end">{s.label}</Text>
-                <Text dimColor>{detailOf(s, current, now)}</Text>
+                <Text wrap="truncate-end" dimColor={!canOpen(s, current)}>
+                  {s.label}
+                </Text>
+                {s.id === armed ? (
+                  <Text color="warning">x removes it · any other key cancels</Text>
+                ) : (
+                  <Text dimColor>{detailOf(s, current, now)}</Text>
+                )}
               </Box>
             </Button>
           ),

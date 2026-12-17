@@ -1,6 +1,6 @@
 ---
 name: loop-review
-description: Repeat review and fix passes on a pull request in subagents until no finding of medium or high severity remains, then run `rm-comments` and report each finding and each fix. Each round runs `review-pr` in one subagent and `resolve-pr-comments` in a second subagent. Use when the user asks to review and fix a pull request until it is clean, to loop review and resolve, or to run review-loop on a pull request URL.
+description: Repeat review and fix passes on a pull request in subagents until no finding of medium or high severity remains, then run `rm-comments` and report each finding and each fix. Each round runs `review-pr` in one subagent and `resolve-pr-comments` in a second subagent. Use when the user asks to review and fix a pull request until it is clean, to loop review and resolve, or to run loop-review on a pull request URL.
 ---
 
 Arguments: $ARGUMENTS
@@ -22,7 +22,7 @@ You are the orchestrator. Do not review or fix code yourself. The subagents do t
 2. Read the `pr review delivery` line and the `review report directory` line of the glossary. If the delivery line is missing or holds another value, use `report`. If the directory line is missing, use `~/jessstack/reviews`.
 3. Run `git status`. If the working tree has uncommitted changes, stop and ask the user what to do with them. A resolver commits each change in the tree, and the user's changes would go into the pull request.
 4. Check out the source branch and pull it.
-5. Create the ledger file `<repo>-pr-<number>-review-loop-<YYYYMMDD-HHMM>.md` in the review report directory. Create the directory if it does not exist. Write the pull request URL, the title, and the date at the top.
+5. Create the ledger file `<repo>-pr-<number>-loop-review-<YYYYMMDD-HHMM>.md` in the review report directory. Create the directory if it does not exist. Write the pull request URL, the title, and the date at the top.
 
 If a service returns a 401, a 403, or another "unauthorized" error at any step, stop all work and tell the user. Do not try a different tool.
 
@@ -120,7 +120,7 @@ When the resolver returns:
 Write the final report to the ledger file. Then show the same report to the user. Use this template:
 
 ```markdown
-# Review loop: <pull request title>
+# Loop review: <pull request title>
 
 <pull request URL>
 
