@@ -24,10 +24,10 @@ Apply the `unslop` skill to all text that you write: review comments and the not
 1. Review the pull request with the `review-pr` skill. If the pull request has more than one card, do one review for each card.
 2. Add these review criteria to each review:
    - **Acceptance criteria.** Each acceptance criterion of the card. A criterion that the diff does not implement is a finding.
-   - **Code-writing rules.** Each rule of `code-writing-helper`. A high-confidence violation is a finding. Keep it through the filter pass of `review-pr`.
+   - **Code-writing rules.** Each rule of `code-writing`. A high-confidence violation is a finding. Keep it through the filter pass of `review-pr`.
    - **Verification.** The Verification comment on the card, if the card has one. An acceptance criterion with no evidence from a run is a finding.
    - **Findings.** The Findings comment on the card, if the card has one. A kept workaround with no valid reason is a finding.
-3. For each finding about an error that can occur again, write a check in the Fix line, as `code-writing-helper` says for corrections. For example, a lint rule, a type, or a test.
+3. For each finding about an error that can occur again, write a check in the Fix line, as `code-writing` says for corrections. For example, a lint rule, a type, or a test.
 
 ## 3. Notify
 

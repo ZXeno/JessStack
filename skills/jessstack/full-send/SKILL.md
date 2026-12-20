@@ -19,7 +19,7 @@ Using your tracker tools, read the work item details for the work item provided 
 
 ## Planning your work
 
-Ground your understanding in the codebase you are working in. Utilize subagents to explore the codebase where applicable for large codebases. Load any relevant skills for the language(s) you are working in. Invoke the `/code-writing-helper` skill. Then, `/design-the-solution` to meet the work's acceptance criteria. Write an implementation plan to a directory in the repo root called `.impl-plans`. Map each acceptance criterion to one or more plan items, and to the evidence that will prove it: a test name, a command and its expected output, or a screenshot where applicable. Ensure this directory is excluded in the repo's `.gitignore` file.
+Ground your understanding in the codebase you are working in. Utilize subagents to explore the codebase where applicable for large codebases. Load any relevant skills for the language(s) you are working in. Invoke the `/code-writing` skill. Then, `/design-the-solution` to meet the work's acceptance criteria. Write an implementation plan to a directory in the repo root called `.impl-plans`. Map each acceptance criterion to one or more plan items, and to the evidence that will prove it: a test name, a command and its expected output, or a screenshot where applicable. Ensure this directory is excluded in the repo's `.gitignore` file.
 
 ## Branching
 
@@ -40,14 +40,14 @@ Examples:
 
 ## Implement
 
-Create a new branch from the repo default branch. Use the format in "Branching". Implement the plan. Follow `/code-writing-helper`. Record each workaround you find with `file:line` and fix it. If the fix results in another workaround, rework it and `/design-the-solution` to fix the underlying root-cause of the workaround.
+Create a new branch from the repo default branch. Use the format in "Branching". Implement the plan. Follow `/code-writing`. Record each workaround you find with `file:line` and fix it. If the fix results in another workaround, rework it and `/design-the-solution` to fix the underlying root-cause of the workaround.
 
 At the end of your implementation pass, run the `/rm-comments` skill and wait for it to complete.
 
 ## Verify
 
 1. If the project has a Dockerfile or a Docker Compose file, remove the local dev container, rebuild it, and start it. Send a request to it and confirm that it responds.
-2. Verify the change as `/code-writing-helper` says. If a dev container exists, run the code against it.
+2. Verify the change as `/code-writing` says. If a dev container exists, run the code against it.
 3. Verification is complete when each acceptance criterion has evidence from a run. A clean build is not evidence.
 4. For a frontend change, write the steps that I use to test the change by hand.
 5. If a check fails and you cannot fix the cause, stop and /grill me. Do not create the pull request until the check passes or I approve.

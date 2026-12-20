@@ -45,7 +45,7 @@ Read the report of the agent. Run `git diff` on the scope and compare it with th
 
 ## 4. Plan
 
-Invoke the `code-writing-helper` skill. Follow it for each code change in this skill.
+Invoke the `code-writing` skill. Follow it for each code change in this skill.
 
 1. Fix each simple flag directly. Examples: delete a dead path, remove an unused parameter, or call the real API in place of a wrapper that hides it.
 2. If a flag needs a new shape, for example a rename, an extracted function, a new type, or a new module boundary, write one work plan for all of those flags and the code around them. Show the plan to the user.
@@ -53,18 +53,18 @@ Invoke the `code-writing-helper` skill. Follow it for each code change in this s
 
 ## 5. Fix
 
-1. Make the smallest root-cause fix in the scope for each accepted flag. Follow the "Fix the root cause" rule of `code-writing-helper`.
+1. Make the smallest root-cause fix in the scope for each accepted flag. Follow the "Fix the root cause" rule of `code-writing`.
 2. Remove each workaround that the agent named.
 3. Do not add a guard that hides a symptom.
 4. Do not fix instances outside the scope. Report them as open with `file:line`.
-5. Verify the changes as `code-writing-helper` says.
+5. Verify the changes as `code-writing` says.
 
 ## 6. Constraint comments
 
 A constraint comment says `do not remove`, `do not change wording`, `talk to X before changing`, or a similar instruction.
 
 1. If the constraint is about a thing we cannot change, keep the comment.
-2. If not, propose the highest check that can hold the constraint, from the trust order of `code-writing-helper`: a type, a runtime assertion, a test, or a lint rule. Make the error message of a lint rule state the fix. For lint syntax, read `references/enforcement-recipes.md` in the `code-writing-helper` skill.
+2. If not, propose the highest check that can hold the constraint, from the trust order of `code-writing`: a type, a runtime assertion, a test, or a lint rule. Make the error message of a lint rule state the fix. For lint syntax, read `references/enforcement-recipes.md` in the `code-writing` skill.
 3. Wait for the user to approve the check. In an unattended run, add the check only if the caller approved checks before the run.
 4. If the user approves the check, add it, then delete the comment.
 5. If the user does not approve the check, delete the comment. Report the constraint as open. Write a short plan for the work outside the scope.

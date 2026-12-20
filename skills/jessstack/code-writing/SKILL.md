@@ -1,9 +1,9 @@
 ---
-name: code-writing-helper
+name: code-writing
 description: Steps and constraints for writing code that is safe for the next agent to copy or use. Use before the first edit whenever you write, change, fix, or refactor code in any language, including tests, scripts, build files, and lint configuration. Also use when the user corrects code that you wrote, or when you must decide between a root-cause fix and a workaround.
 ---
 
-# Code writing helper
+# Code writing
 
 The codebase is the largest input to each agent that works in it. Agents copy the patterns that they see. Each change that you make becomes a pattern for the next agent. Write each change so that a copy of it is correct.
 
@@ -43,7 +43,7 @@ A lower layer is a fallback for a higher layer. A comment that says "do not call
 The work is done when each changed behavior has evidence from a run. A clean compile is not evidence of behavior.
 
 1. Run the static checks on the changed files: format, lint, type check, build.
-2. Run the tests that cover the change. For new behavior, add a test. For a bug fix, add a regression test, and make sure that it fails without the fix.
+2. Run the tests that cover the change. For new behavior, add a test. For a bug fix, add a regression test, and prove that it fails without the fix: `scripts/regression-proof.py --cmd "<test command>" --red-pattern "<failure text>"`. Write and check the tests as `references/testing.md` says.
 3. Run the code the way a user runs it:
    - CLI: run the command and read the output.
    - Server: send a request to the endpoint.

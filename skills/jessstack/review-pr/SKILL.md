@@ -49,7 +49,7 @@ If the git service returns a 401, a 403, or another "unauthorized" error, stop. 
 
 ### Step 2: Load skills
 
-Load the `code-writing-helper` skill with the `Skill` tool. It applies to every review.
+Load the `code-writing` skill with the `Skill` tool. It applies to every review.
 
 Then check for a skill for each language and framework that the diff touches, for example C#, Rust, Svelte, or TypeScript. Load each one that applies. Use it to learn what good code looks like there: idioms, common pitfalls, conventions, and best practices.
 
@@ -70,9 +70,9 @@ Only keep issues at medium+ confidence. Cover every category. Don't skip a categ
 Include dead-code comments only when they are high confidence. Advise the author to validate the code is dead before removing it.
 If additional context is provided for acceptance criteria, consider these to be high-severity items.
 
-Check the diff against `code-writing-helper`. Apply its "Before you write" and "While you write" sections to the changed code. From its "After you write: verify" section, check only that the PR adds a test for new behavior and a regression test for a bug fix. Record a violation as category `convention`, and name the section it breaks. It is medium severity, or high when the workaround hides a bug. A workaround that the PR copies from existing code counts, because the PR spreads it.
+Check the diff against `code-writing`. Apply its "Before you write" and "While you write" sections to the changed code. From its "After you write: verify" section, check only that the PR adds a test for new behavior and a regression test for a bug fix. Record a violation as category `convention`, and name the section it breaks. It is medium severity, or high when the workaround hides a bug. A workaround that the PR copies from existing code counts, because the PR spreads it.
 
-For each issue about an error that can occur again, put a check in the Fix. Follow the trust order of `code-writing-helper`: a design or type change first, then a lint rule, a banned-API entry, an import-boundary rule, or a test. Propose a prose rule only when no check can express the constraint.
+For each issue about an error that can occur again, put a check in the Fix. Follow the trust order of `code-writing`: a design or type change first, then a lint rule, a banned-API entry, an import-boundary rule, or a test. Propose a prose rule only when no check can express the constraint.
 
 ### Step 4: Follow-up pass (filter agent)
 
@@ -82,7 +82,7 @@ Re-read findings from Step 3 as if you were a second, skeptical reviewer. Valida
 - Not clearly actionable
 - Not verifiable
 
-A `code-writing-helper` violation is not a nitpick. Keep it when the code shows the violation and the PR adds or changes that code. If a Fix for an error that can occur again proposes prose where a check can hold the constraint, correct the Fix.
+A `code-writing` violation is not a nitpick. Keep it when the code shows the violation and the PR adds or changes that code. If a Fix for an error that can occur again proposes prose where a check can hold the constraint, correct the Fix.
 
 Keep only high-confidence issues. If nothing survives, say the PR looks fine. Don't invent filler comments, do not leave compliments.
 
@@ -119,6 +119,6 @@ If no issues survived, the review is one summary comment stating the PR looks go
 | Reviewer pass | Single agent, primed to assume bugs exist |
 | Follow-up pass | Same/second agent, filters to high-confidence |
 | Target output | medium and up confidence comments |
-| Skills | Load `code-writing-helper`, and a skill matching the code's language/framework, before reviewing |
+| Skills | Load `code-writing`, and a skill matching the code's language/framework, before reviewing |
 | Merge Assessment | Load `assess-merge-risk`, after reviewing the pull request and before writing the report |
 | Delivery | The `pr review delivery` line of the glossary. `report` (the default) writes a file and posts nothing. `post` posts to the PR, and writes a file for each comment that does not post |

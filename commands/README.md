@@ -21,7 +21,7 @@ The commands call these MCP servers and skills. A command fails when one that it
 | Rune | MCP server | `review-skuld-pr` |
 | `unslop` | Skill | All commands |
 | `grill` | Skill | `impl-work-plan` |
-| `code-writing-helper` | Skill | All commands |
+| `code-writing` | Skill | All commands |
 | `review-pr` | Skill | `review-skuld-pr` |
 | `rune-send-message` | Skill | `review-skuld-pr` |
 
@@ -65,7 +65,7 @@ The `full-send` skill does steps 2 to 6 in one run, and merges the pull request.
 
 The command does these steps:
 
-1. It reads the plan and the work item ID in the plan, invokes `code-writing-helper`, and loads the skills for each language that the plan touches. If you give no plan path, it stops.
+1. It reads the plan and the work item ID in the plan, invokes `code-writing`, and loads the skills for each language that the plan touches. If you give no plan path, it stops.
 2. It implements the plan with no deviation. If a deviation is necessary, or if the root-cause fix is larger than the plan, it stops and grills you.
 3. It writes unit tests and verifies each acceptance criterion with evidence from a run.
 4. It saves a report as `<work_item_id>_implementation_report.md` in the directory of the plan, then opens the report.
@@ -91,7 +91,7 @@ The command has these limits:
 The command does these steps:
 
 1. It reads the pull request, each card, and the comments on each card. If the hosting service returns an unauthorized error, it stops and tells you. If it finds no card ID, it stops and tells you to give one.
-2. It reviews the pull request with the `review-pr` skill. The criteria include the acceptance criteria, the `code-writing-helper` rules, and the Verification and Findings comments on the card. If the description names more than one card, it does one review for each card.
+2. It reviews the pull request with the `review-pr` skill. The criteria include the acceptance criteria, the `code-writing` rules, and the Verification and Findings comments on the card. If the description names more than one card, it does one review for each card.
 3. It sends you a notification when the review is complete.
 
 ## Frontmatter

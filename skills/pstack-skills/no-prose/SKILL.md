@@ -16,7 +16,7 @@ List every unstructured agent-facing file in scope, including `CLAUDE.md`, `AGEN
 
 ## 2. Enforce first and delete dead prose
 
-Apply the "When the user corrects you" section of the **jessstack:code-writing-helper** skill to each claim before ablating any prose. Treat each mechanically enforceable claim as a correction to encode.
+Apply the "When the user corrects you" section of the **jessstack:code-writing** skill to each claim before ablating any prose. Treat each mechanically enforceable claim as a correction to encode.
 
 1. Delete claims that restate code, types, package scripts, or rules an existing linter or compiler check already enforces.
 2. Convert remaining mechanically enforceable claims in scope into types, typed APIs, lints whose error messages name the replacement, or tests. Verify each new check fails on a real violation, then delete the replaced prose completely. Never leave duplicate prose beside the check.

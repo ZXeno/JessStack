@@ -20,7 +20,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | Path | Contents |
 |---|---|
 | `.claude-plugin/` | The plugin manifest (`plugin.json`) and the marketplace file (`marketplace.json`). |
-| `skills/` | Agent skills. Each skill is a directory with a `SKILL.md` file. A parent directory groups most skills by source. `frontend-design`, `gitea-mcp`, and `skill-creator` are directly in `skills/`. |
+| `skills/` | Agent skills. Each skill is a directory with a `SKILL.md` file. A parent directory groups most skills by source. `frontend-design` and `skill-creator` are directly in `skills/`. |
 | `commands/` | Slash commands that define workflows and workflow rules. The `effort` field in the frontmatter sets the effort level. |
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
@@ -64,7 +64,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `assess-merge-risk` | Grade the merge risk of a pull request as low, medium, or high from five categories: alignment, impact, verification, rollback cost, and error detection. `review-pr` and `create-pr` use it. |
 | `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, check that each condition's text reaches the model, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
 | `catch-up` | Rebuild where a project stands from the tracker, open pull requests, local branches and worktrees, the last one or two sessions, and project notes. Match each to its work item, then report the work items in progress, loose ends, the next work items, a suggested order, and one question. Changes nothing. |
-| `code-writing-helper` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. |
+| `code-writing` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. `references/testing.md` holds the test rules for every language, and `scripts/regression-proof.py` proves that a regression test fails without the fix and passes with it. |
 | `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
 | `create-pr` | Open a pull request for the current branch on the platform that the glossary names. Write the body from `resources/pull-request-template.md`: the work items, a summary with visuals from `visualize-pr`, before and after evidence, and the verdicts of `assess-merge-risk`. Then add the pull request to each work item. `full-send` uses it. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
@@ -83,14 +83,16 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Then offer to keep session transcripts longer (`cleanupPeriodDays`), to bind Shift+Enter to a new line, to bind a key to the sessions pane, and to set whether the pane closes after it opens a session. The skill changes `settings.json` and `keybindings.json` only for the questions that the user approves. Only the user can start this skill. |
 | `show-me` | Show a workflow, structure, or data flow as one to three Mermaid diagrams in a temporary HTML page. `scripts/render.mjs` renders the diagrams with the vendored Pele in the `light` or `dark` theme, and writes no scripts into the page. Only the user can start this skill. |
 | `technical-debt-detection` | Find and report technical debt in a codebase. |
+| `unit-test-writing` | Write, expand, or review unit tests in any language. Points to the test rules in `code-writing` and to the language test skill. |
 | `visualize-pr` | Add trees, `diff` blocks, tables, and Mermaid diagrams to a pull request description or comment, in a format the platform renders. Find the platform from the source control line of the glossary, then the tracker, then the git remote. On Azure DevOps, use a rendered image or a plain-text diagram in place of Mermaid. `scripts/render-png.mjs` draws the PNG with the vendored Pele in the `light` or `dark` theme, and an installed Chromium-family browser or Firefox. |
 
 #### Requirements
 
-These skills run scripts. The scripts use only the files in `vendor/` and need no network access or package install.
+These skills run scripts. The scripts need no network access or package install. `show-me` and `visualize-pr` use only the files in `vendor/`.
 
 | Skill | Needs |
 |---|---|
+| `code-writing` | Python 3.10 or later and git, for `scripts/regression-proof.py`. |
 | `show-me` | Node 20 or later. |
 | `visualize-pr` | Node 22 or later, and Chrome, Chromium, Edge, Brave, or Firefox, for the Azure DevOps PNG only. The other platforms need nothing. |
 
@@ -134,15 +136,9 @@ These skills run scripts. The scripts use only the files in `vendor/` and need n
 
 | Skill | Use |
 |---|---|
-| `rust-unit-testing` | Write and organize Rust unit tests. |
+| `rust-unit-testing` | The Rust idioms for unit tests, on top of the test rules in `code-writing`. |
 | `svelte-code-writer` | Look up Svelte 5 documentation and analyze Svelte code from the command line. |
 | `svelte-core-bestpractices` | Write and analyze Svelte components and modules. |
-
-### Other skills
-
-| Skill | Use |
-|---|---|
-| `gitea-mcp` | Configure the Gitea MCP server and call its tools. |
 
 ## Commands
 

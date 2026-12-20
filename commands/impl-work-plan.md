@@ -19,19 +19,19 @@ Apply the `unslop` skill to the implementation report.
 
 1. Read the plan at `plan_path`.
 2. Find the work item link or ID in the plan. Use it as `work_item_id`.
-3. Invoke the `code-writing-helper` skill. Follow it for each code change in this command.
+3. Invoke the `code-writing` skill. Follow it for each code change in this command.
 4. Load the skills for each language that the plan touches.
 
 ## 2. Implement
 
 1. Follow the plan with no deviation. If a deviation is necessary, stop and `/grill` me.
-2. Follow `code-writing-helper` and `agents.md`.
-3. Copy only patterns that pass the workaround check in `code-writing-helper`. Record each workaround that you find with `file:line`.
+2. Follow `code-writing` and `agents.md`.
+3. Copy only patterns that pass the workaround check in `code-writing`. Record each workaround that you find with `file:line`.
 4. If the root-cause fix is larger than the plan, stop and `/grill` me. Give the cause, the size of the correct fix, and the workaround that you rejected.
 
 ## 3. Verify
 
-1. Verify the change as `code-writing-helper` says.
+1. Verify the change as `code-writing` says.
 2. Verification is complete when each acceptance criterion in the plan has evidence from a run, and a unit test covers each acceptance criterion that a unit test can cover. A clean build is not evidence.
 
 ## 4. Report
