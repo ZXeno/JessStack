@@ -1,7 +1,3 @@
-# Added by JessStack
-
-Collection of skills, commands, agents, rules, and agent-rules for agents.
-
 ## Terminology
 
 **Tracker**:
