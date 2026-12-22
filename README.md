@@ -25,6 +25,7 @@ This repo holds the agent skills, commands, agents, and Claude Code tools that I
 | `agents/` | Subagent definitions. |
 | `agent-rules/` | Rule files that agents read. Each subdirectory has the name of its agent. |
 | `hooks/` | The hooks module of the plugin, which Claude Code runs as a mod. `register.tsx` is the entry point. `sessions-pane.tsx` adds the [sessions pane](#sessions-pane). Run `check.sh` after you change a module. It validates the plugin and type-checks the modules. |
+| `tests/` | Tests for the scripts of the skills. Run `python3 -m unittest discover -s tests/code-writing` after you change a script in `code-writing`. |
 | `types/` | `index.d.ts` declares the types of the hooks module and the values that it keeps in `$.state`. The sessions pane keeps its list of sessions there, so the list stays through `/reload-plugins`. |
 | `rules/` | Rule files for `~/.claude/rules/`. The plugin does not install these. |
 | `vendor/` | Third-party files that the skills use in place of a CDN or a package manager, with their licenses. `vendor/pele/update.sh <version>` replaces the Pele bundle and its license with a release from npm. |
@@ -64,7 +65,7 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `assess-merge-risk` | Grade the merge risk of a pull request as low, medium, or high from five categories: alignment, impact, verification, rollback cost, and error detection. `review-pr` and `create-pr` use it. |
 | `blinded-eval` | Compare variants of agent-facing text in isolated headless Claude Code runs. Pre-register a prune rule, check that each condition's text reaches the model, blind the outputs, audit the transcripts for leaks, and print a scorecard. The scripts in `scripts/` enforce the isolation and blinding steps. |
 | `catch-up` | Rebuild where a project stands from the tracker, open pull requests, local branches and worktrees, the last one or two sessions, and project notes. Match each to its work item, then report the work items in progress, loose ends, the next work items, a suggested order, and one question. Changes nothing. |
-| `code-writing` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. `references/testing.md` holds the test rules for every language, and `scripts/regression-proof.py` proves that a regression test fails without the fix and passes with it. |
+| `code-writing` | Write code that is safe for the next agent to copy. Fix root causes, keep comments few, verify each change with a run, and turn each correction into a deterministic check. `references/testing.md` holds the test rules for every language, `scripts/regression-proof.py` proves that a regression test fails without the fix and passes with it, and `scripts/test-diff.py` lists the new tests of a change and each edit that can weaken a test, a type, or a contract. |
 | `complete-pr` | Complete the last pull request in the session, then move its work item to the next workflow stage. If the work item has open tasks, acceptance criteria, or child items, list them and stop. |
 | `create-pr` | Open a pull request for the current branch on the platform that the glossary names. Write the body from `resources/pull-request-template.md`: the work items, a summary with visuals from `visualize-pr`, before and after evidence, and the verdicts of `assess-merge-risk`. Then add the pull request to each work item. `full-send` uses it. |
 | `create-project` | Grill the user to define a new project, then create its project and charter in the tracker. |
@@ -73,11 +74,12 @@ Some JessStack skills read the JessStack glossary in `~/.claude/CLAUDE.md`. The 
 | `documentation-writing-guidelines` | Write technical documents in ADS-STE100 Simplified Technical English. Gives rules for how-to articles, spec sheets, technical references, and tutorials. |
 | `extract-skill` | Extract a reusable skill from the process in the current session. Ask the user for the intent, triggers, and limits. Draft the skill in the `skill-creator` format, refine it with the user, and write it where the user picks. Only the user can start this skill. |
 | `feature-spec-grill` | Grill the user on a work item until the work item has a story, settled decisions, and testable acceptance criteria. Then move the work item to To Do. |
-| `full-send` | Take a work item from plan to merged pull request in one run. Design the solution, write the plan in `.impl-plans/`, implement, run `rm-comments`, verify, and open a pull request. Then repeat review and fix passes in subagents until no blocking or medium findings remain. Write an implementation report, then run `complete-pr`. |
-| `loop-review` | Repeat review and fix rounds on a pull request until no finding of medium or high severity remains. Each round runs `review-pr` and `resolve-pr-comments` in separate subagents. The loop stops early on a disputed finding, a finding that returns after two fixes, a failed check, or the round limit (5 by default). Then run `rm-comments`, and write a report of each finding and fix to the review report directory. |
+| `full-send` | Take a work item from plan to merged pull request in one run. Design the solution, write the plan in `.impl-plans/`, implement, run `review-tests` and `rm-comments`, verify, and open a pull request. Then repeat review and fix passes in subagents until no blocking or medium findings remain. Write an implementation report, then run `complete-pr`. |
+| `loop-review` | Repeat review and fix rounds on a pull request until no finding of medium or high severity remains. Each round runs `review-pr` and `resolve-pr-comments` in separate subagents. The loop stops early on a disputed finding, a finding that returns after two fixes, a failed check, or the round limit (5 by default). Then run `review-tests` and `rm-comments`, and write a report of each finding and fix to the review report directory. |
 | `plan-work-item` | Create an implementation plan for a work item and move the work item to In Progress. Design the solution, grill the user on the acceptance criteria, and test hidden assumptions with counter-examples. A fresh subagent with no grill context then checks the references of the plan, its hidden assumptions, its unstated changes in behavior, and its contradictions. The skill grills the user on each finding that holds up, saves the plan as a handoff document in `.impl-plans/` or a location that the user gives, and restates the plan with `say-it-back` for the user to approve. It makes no changes to the code. |
 | `resolve-pr-comments` | Validate each review comment on a pull request, fix the valid comments, verify the fixes, run `rm-comments`, and push. Then reply to and resolve each comment, and add Verification and Findings comments to the work item. |
 | `review-pr` | Review a pull request on any Git hosting service with one review pass and one filter pass. Write the comments to a report file, or post them to the pull request, as the PR review delivery says. |
+| `review-tests` | Spawn the `test-guy` agent on a change, audit its report, restore each weakened test, type, or contract, fix the code that it hid, and rewrite or delete tests that give no signal. |
 | `rm-comments` | Spawn the `comment-terminator` agent, audit its report, fix the accepted `MUST KILL` flags at the root cause, and offer checks for constraint comments. |
 | `say-it-back` | Before any action, restate in your own words the goal, the problem, or the expectation from the input, so the user can confirm or correct it. Runs when the user asks you to confirm your understanding. `plan-work-item` uses it. |
 | `setup-jessstack` | Ask the user for the tracker, the source control service, the preferred theme, the PR review delivery and report directory, the work item name, and the notification tool. Write the glossary and the Claude rules that the user selects into `~/.claude/CLAUDE.md`, between the `<!-- jessstack:begin -->` and `<!-- jessstack:end -->` markers. Install the status line if the user wants it. Then offer to keep session transcripts longer (`cleanupPeriodDays`), to bind Shift+Enter to a new line, to bind a key to the sessions pane, and to set whether the pane closes after it opens a session. The skill changes `settings.json` and `keybindings.json` only for the questions that the user approves. Only the user can start this skill. |
@@ -92,7 +94,7 @@ These skills run scripts. The scripts need no network access or package install.
 
 | Skill | Needs |
 |---|---|
-| `code-writing` | Python 3.10 or later and git, for `scripts/regression-proof.py`. |
+| `code-writing` | Python 3.10 or later and git, for `scripts/regression-proof.py` and `scripts/test-diff.py`. `review-tests` and the `test-guy` agent use both. |
 | `show-me` | Node 20 or later. |
 | `visualize-pr` | Node 22 or later, and Chrome, Chromium, Edge, Brave, or Firefox, for the Azure DevOps PNG only. The other platforms need nothing. |
 
@@ -157,9 +159,9 @@ Refer to [`commands/README.md`](commands/README.md) for the arguments and the st
 |---|---|
 | `blind-judge` | Score blinded outputs against a rubric by random label. It has only read-only file tools, so it cannot run git to identify a run. The `blinded-eval` skill spawns this agent. |
 | `comment-terminator` | Find comments and lint suppressions in C#, TypeScript, Rust, Svelte, Razor, and Python code, and flag workaround code. The `rm-comments` skill spawns this agent. |
-| `test-guy` | Run the test suite of the project and report each failed test with its file, line, error message, and stack trace. |
+| `test-guy` | Run the tests for a change and review them. Report failures, flaky tests, tests that did not run, edits that weakened a test, a type, or a contract, and new tests that give no signal. Changes no files. `review-tests` uses it. |
 
-`comment-terminator` reads its language rules from `agent-rules/comment-terminator/` in the plugin, one file for each language.
+`comment-terminator` reads its language rules from `agent-rules/comment-terminator/` in the plugin, one file for each language. `test-guy` reads `agent-rules/test-guy/test-runners.md`, which lists the commands of each test runner and what each one prints when no test runs.
 
 ## Rules
 

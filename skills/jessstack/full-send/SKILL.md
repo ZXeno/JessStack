@@ -42,7 +42,11 @@ Examples:
 
 Create a new branch from the repo default branch. Use the format in "Branching". Implement the plan. Follow `/code-writing`. Record each workaround you find with `file:line` and fix it. If the fix results in another workaround, rework it and `/design-the-solution` to fix the underlying root-cause of the workaround.
 
-At the end of your implementation pass, run the `/rm-comments` skill and wait for it to complete.
+At the end of your implementation pass:
+
+1. Run the `/review-tests` skill and wait for it to complete. Give it the merge base with the default branch as the base commit, and the acceptance criteria as the requirement.
+2. If its report leaves a failed test, a flaky test, or a weakened test, type, or contract open, treat it as a failed check in step 5 of "Verify".
+3. Run the `/rm-comments` skill and wait for it to complete.
 
 ## Verify
 
@@ -76,7 +80,7 @@ Commit the changes made during implementation.
 
 ## Implementation Report
 
-Create a detailed summary of implementation changes as a markdown document and save it to the same directory as the plan. Use the file name format of `{work_item_id}_implementation_report.md`. List all files changed, what lines were changed, and a summary of tests used to validate acceptance criteria. Facts created and written in the `Record Facts` step should be included in an implementation report here, which will be saved alongside the implementation plan in `.impl-plans` directory.
+Create a detailed summary of implementation changes as a markdown document and save it to the same directory as the plan. Use the file name format of `{work_item_id}_implementation_report.md`. List all files changed, what lines were changed, a summary of tests used to validate acceptance criteria, and the report items of `/review-tests`. Facts created and written in the `Record Facts` step should be included in an implementation report here, which will be saved alongside the implementation plan in `.impl-plans` directory.
 
 
 ## Completion

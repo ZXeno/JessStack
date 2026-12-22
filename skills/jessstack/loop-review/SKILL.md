@@ -1,6 +1,6 @@
 ---
 name: loop-review
-description: Repeat review and fix passes on a pull request in subagents until no finding of medium or high severity remains, then run `rm-comments` and report each finding and each fix. Each round runs `review-pr` in one subagent and `resolve-pr-comments` in a second subagent. Use when the user asks to review and fix a pull request until it is clean, to loop review and resolve, or to run loop-review on a pull request URL.
+description: Repeat review and fix passes on a pull request in subagents until no finding of medium or high severity remains, then run `review-tests` and `rm-comments`, and report each finding and each fix. Each round runs `review-pr` in one subagent and `resolve-pr-comments` in a second subagent. Use when the user asks to review and fix a pull request until it is clean, to loop review and resolve, or to run loop-review on a pull request URL.
 ---
 
 Arguments: $ARGUMENTS
@@ -12,9 +12,9 @@ Arguments: $ARGUMENTS
 
 # Review loop
 
-Run review rounds on a pull request until no finding of medium or high severity remains. Each round has two subagents: a reviewer that runs `review-pr`, and a resolver that runs `resolve-pr-comments`. After the last round, run `rm-comments` yourself. Then give the user a list of each finding and each fix from all rounds.
+Run review rounds on a pull request until no finding of medium or high severity remains. Each round has two subagents: a reviewer that runs `review-pr`, and a resolver that runs `resolve-pr-comments`. After the last round, run `review-tests`, then `rm-comments`, yourself. Then give the user a list of each finding and each fix from all rounds.
 
-You are the orchestrator. Do not review or fix code yourself. The subagents do that work. You keep the ledger, decide when the loop stops, and talk to the user.
+You are the orchestrator. Do not review or fix code yourself, except as `review-tests` and `rm-comments` say in steps 6 and 7. The subagents do the rest of that work. You keep the ledger, decide when the loop stops, and talk to the user.
 
 ## 1. Prepare
 
@@ -108,16 +108,22 @@ When the resolver returns:
 5. Save the ledger.
 6. Pull the source branch, then go to step 2 for the next round.
 
-## 6. Remove comments
+## 6. Review the tests
 
 1. Pull the source branch.
-2. Run the `rm-comments` skill yourself. Do not run it in a subagent. It spawns the `comment-terminator` agent, and it can need approval from the user. Give it the diff of the source branch against the target branch as the scope.
-3. Commit the changes from `rm-comments` and push them.
-4. Add the report of `rm-comments` to the ledger.
+2. Run the `review-tests` skill yourself. Do not run it in a subagent. It spawns the `test-guy` agent, and it can need approval from the user. Give it the merge base of the source branch and the target branch as the base commit. Give it the acceptance criteria of the linked work item as the requirement, or the pull request description if no work item is linked.
+3. Commit the changes from `review-tests` and push them. If a test fails and you could not fix the cause, do not push. Show the user the test and its output, and ask the user how to continue.
+4. Add the report of `review-tests` to the ledger. Name each change that it made to product code, because no review round read that change.
 
-## 7. Report
+## 7. Remove comments
 
-Write the final report to the ledger file. Then show the same report to the user. Use this template:
+1. Run the `rm-comments` skill yourself. Do not run it in a subagent. It spawns the `comment-terminator` agent, and it can need approval from the user. Give it the diff of the source branch against the target branch as the scope.
+2. Commit the changes from `rm-comments` and push them.
+3. Add the report of `rm-comments` to the ledger.
+
+## 8. Report
+
+Write the final report to the ledger file. Then show the same report to the user. The result is `clean` only if the loop stopped with a count of 0 and `review-tests` left no failed, flaky, or weakened test open. Use this template:
 
 ```markdown
 # Loop review: <pull request title>
@@ -137,13 +143,18 @@ Rounds: <n>. Result: <clean | stopped: reason>.
 
 <each workaround with path:line, or "none">
 
+## Test review
+
+<the report items of review-tests, with the commit>
+<each change to product code that no review round read, with path:line, or "none">
+
 ## Comment cleanup
 
 <the report items of rm-comments, with the commit>
 
 ## Open items
 
-<each finding with the outcome open, disputed, or question, and each open item from rm-comments, or "none">
+<each finding with the outcome open, disputed, or question, and each open item from review-tests or rm-comments, or "none">
 ```
 
 Include each finding from each round, of each severity. Include a repeat as its own row, and name the earlier ID in the Issue cell.

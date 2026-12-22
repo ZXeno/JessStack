@@ -35,18 +35,20 @@ The commands and the JessStack skills follow a card across the columns of a Skul
 
 1. Write the story and the acceptance criteria on the card. The `feature-spec-grill` skill does this step.
 2. Implement the card. Run the `plan-work-item` skill, examine the plan, then run `impl-work-plan` with the saved plan.
-3. Open a pull request with the `create-pr` skill.
-4. Run `review-skuld-pr` on the pull request.
-5. Run the `resolve-pr-comments` skill to correct the review comments.
-6. Run the `complete-pr` skill to complete the pull request and move the card to its next column.
+3. Run the `review-tests` skill to check the tests of the change and correct the weak ones.
+4. Open a pull request with the `create-pr` skill.
+5. Run `review-skuld-pr` on the pull request.
+6. Run the `resolve-pr-comments` skill to correct the review comments.
+7. Run the `complete-pr` skill to complete the pull request and move the card to its next column.
 
-The `full-send` skill does steps 2 to 6 in one run, and merges the pull request.
+The `full-send` skill does steps 2 to 7 in one run, and merges the pull request.
 
 | Command or skill | Card movement |
 |---|---|
 | `feature-spec-grill` skill | To To Do |
 | `plan-work-item` skill | To In Progress |
 | `impl-work-plan` | None |
+| `review-tests` skill | None |
 | `review-skuld-pr` | None |
 | `resolve-pr-comments` skill | None |
 | `complete-pr` skill | To the next workflow column after the pull request is complete |
